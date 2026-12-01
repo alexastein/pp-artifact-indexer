@@ -3,7 +3,7 @@ Student Name: Alexa Stein
 Assigned Domain Module: Domain 1: Project Artifact & Repository Indexer
 Core Technology Stack: Node.js 22 / TypeScript / Express 5 / PostgreSQL 16 (Vitest + Supertest, Docker Compose)
 Own Repository URL: https://github.com/alexastein/pp-artifact-indexer
-Peer Repository URL (your fork or copy, where pa3-measured is tagged): [https://github.com/alexastein/cs763-resource-hub (my fork of https://github.com/arastella625/cs763-resource-hub)]
+Peer Repository URL (your fork or copy, where pa3-measured is tagged): https://github.com/alexastein/cs763-resource-hub (my fork of https://github.com/arastella625/cs763-resource-hub); branch pa3-peer, tag pa3-measured
 Peer Domain Module and Stack: Domain 2: Resource Allocation & Help Desk Hub, Node.js / TypeScript / Express / PostgreSQL / Prisma
 Use these headings and metadata fields as given. The prompt content in Section 3 is your own.
 ================================================================================
