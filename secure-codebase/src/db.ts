@@ -23,7 +23,9 @@ export function getPool(): pg.Pool {
     if (!connectionString) {
       throw new Error("DATABASE_URL is not set");
     }
-    pool = new pg.Pool({ connectionString });
+    // V4: every statement from the app pool is also capped (DB_STATEMENT_TIMEOUT_MS, default 10 s)
+    const timeout = Number(process.env.DB_STATEMENT_TIMEOUT_MS) || 10_000;
+    pool = new pg.Pool({ connectionString, max: 10, statement_timeout: timeout });
   }
   return pool;
 }
@@ -41,5 +43,28 @@ export async function closePool(): Promise<void> {
   if (pool) {
     await pool.end();
     pool = undefined;
+  }
+}
+
+// Step 4: runs fn inside a read-only transaction with a statement timeout, so an expensive query (like a
+// keyword search) is cancelled by Postgres after "ms" milliseconds instead of tying up the pool (V4).
+export async function withStatementTimeout<T>(
+  pool: pg.Pool,
+  ms: number,
+  fn: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN READ ONLY");
+    // SET LOCAL cannot take a $1 parameter, so we only ever paste a validated whole number
+    await client.query(`SET LOCAL statement_timeout = ${Math.max(1, Math.floor(ms))}`);
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
   }
 }

@@ -5,6 +5,7 @@
 // Verification: Read through it and ran tests/seed.test.ts, all pass
 // Confidence: Medium
 
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ export const MOCK_DATA_DIR = path.resolve(here, "..", "mock-data");
 interface Lab { id: string; name: string; department: string }
 interface Program { id: string; code: string; name: string; department: string }
 interface Course { id: string; code: string; title: string; term: string; programId: string }
-interface User { id: string; displayName: string; email: string; role: string }
+interface User { id: string; sub: string; displayName: string; email: string; role: string }
 interface SeedProject {
   title: string;
   abstract: string;
@@ -25,6 +26,13 @@ interface SeedProject {
   courseId?: string;
   members: { userId: string; memberRole: string }[];
   createdBy: string;
+}
+
+// Step 0: the mock user whose token "sub" is the given value (used to describe the creator of a new project).
+let mockUsers: User[] | undefined;
+export function mockUserBySub(sub: string): User | undefined {
+  mockUsers ??= JSON.parse(readFileSync(path.join(MOCK_DATA_DIR, "users.json"), "utf8")) as User[];
+  return mockUsers.find((u) => u.sub === sub);
 }
 
 async function loadJson<T>(dir: string, file: string): Promise<T> {
@@ -95,8 +103,8 @@ export async function seed(
         const user = userById.get(userId);
         if (!user) throw new Error(`Seed project "${p.title}" references unknown user ${userId}`);
         await client.query(
-          "INSERT INTO project_members (project_id, member_name, email, role) VALUES ($1, $2, $3, $4)",
-          [projectId, user.displayName, user.email, toProjectRole(user)],
+          "INSERT INTO project_members (project_id, user_id, member_name, email, role) VALUES ($1, $2, $3, $4, $5)",
+          [projectId, user.sub, user.displayName, user.email, toProjectRole(user)],
         );
       }
 
