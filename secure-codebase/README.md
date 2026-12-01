@@ -235,7 +235,7 @@ File paths are relative to `secure-codebase/`. Line ranges match the committed c
 | | | `src/unit-instructors.ts:13-32` | Which sub teaches which lab / course (from `mock-data/unit-instructors.json`, never from the token). |
 | 5 | Encryption / decryption and key loading | `src/field-crypto.ts:11-76` | `parseFieldKey` (32 bytes, base64), `createFieldCrypto`: AES-256-GCM, random 96-bit nonce, `ENC1` format, AAD. |
 | | | `src/config.ts:116-132` | `FIELD_ENCRYPTION_KEY` loaded at startup; startup fails if it is missing or wrong. |
-| | | `src/storage.ts:64-109` | AAD, `writeEncryptedFile`, `readVerifiedFile` (decrypt + SHA-256 re-check, refuse on any failure). |
+| | | `src/storage.ts:65-110` | AAD, `writeEncryptedFile`, `readVerifiedFile` (decrypt + SHA-256 re-check, refuse on any failure). |
 | | | `src/routes/manuscript-files.ts:76-103` | Zip: every file decrypted and verified before anything is sent. |
 | | | `src/routes/manuscript-files.ts:105-157` | Upload: authorization first, PDF checks, hash of plaintext, encrypt, store. |
 | | | `src/routes/manuscript-files.ts:159-169` | Single download. |

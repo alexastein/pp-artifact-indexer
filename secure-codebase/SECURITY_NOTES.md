@@ -56,7 +56,7 @@ JWT + row-level authorization + field-encryption layer added. `functional-codeba
 
 | ID | Why it was left alone |
 | :-- | :-- |
-| SG-1 (`console.error` format string in `src/storage.ts`) | The triage report classifies it as a false positive: the logged path is built only from `FILE_STORAGE_DIR`, UUID ids and a `randomUUID()` name, so no request can put a `%` in it. The two log lines in `deleteStoredFiles` are unchanged. (The other triaged false positives, SQL template literals, path handling and CSRF, were also not touched; the SQL fragments still come from fixed allowlists.) |
+| SG-1 (`console.error` format string in `src/storage.ts`) | The triage report classifies it as a false positive: the logged path is built only from `FILE_STORAGE_DIR`, UUID ids and a `randomUUID()` name, so no request can put a `%` in it. The two log lines in `deleteStoredFiles` were first left unchanged; iteration 2 changed them anyway (see "Iteration 2 triage"). (The other triaged false positives, SQL template literals, path handling and CSRF, were also not touched; the SQL fragments still come from fixed allowlists.) |
 
 ## 3. Assumptions
 
@@ -88,3 +88,9 @@ JWT + row-level authorization + field-encryption layer added. `functional-codeba
 - Projects stored before this change have no `user_id` members, so only an admin can change them until members are added. The seed job skips projects that already exist.
 - Database credentials of the CI test database in `.github/workflows/devsecops.yml` are throw-away values of the service container, left unchanged.
 - `UPDATE` of the `projects` table by an admin does not record a before / after diff, only that an update happened.
+
+## 6. Iteration 2 triage
+
+| Finding | Disposition | Action |
+| :-- | :-- | :-- |
+| Semgrep `javascript.lang.security.audit.unsafe-formatstring` at `src/storage.ts:56` (`console.error` with a template literal) | Technically a false positive (the path only contains `FILE_STORAGE_DIR`, UUIDs and a generated name, never request input), but it is blocking in the pipeline and the fix is cheap and safe, so it was fixed instead of suppressed. | `deleteStoredFiles` now logs with a constant message and passes the path and error as separate arguments (`console.error("Could not delete stored file", { file: full }, err)`). The sibling `console.warn` was changed the same way. No suppression comment added. |

@@ -1,7 +1,7 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
 // Prompt Summary: "PA3: encrypted file storage under FILE_STORAGE_DIR with SHA-256 re-check after decryption"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: none yet (started from the PA2 baseline, which was also AI generated)
+// Human Modifications: none yet (started from the PA2 baseline, which was also AI generated); iteration 2: log calls use constant format strings (Semgrep unsafe-formatstring)
 // Verification: tests/manuscript-security.test.ts, tests/manuscript-files.test.ts
 // Confidence: Medium
 
@@ -46,14 +46,15 @@ export async function deleteStoredFiles(storedPaths: string[]): Promise<void> {
   for (const stored of storedPaths) {
     const full = resolveStoredPath(stored);
     if (!full) {
-      console.warn(`Skipping file outside storage dir: ${stored}`);
+      console.warn("Skipping file outside storage dir", { file: stored });
       continue;
     }
     try {
       await rm(full, { force: true }); // force: a file that is already gone is fine
       await removeEmptyParents(full);
     } catch (err) {
-      console.error(`Could not delete stored file ${full}`, err);
+      // constant format string, the path and error are passed as separate arguments (no log forging)
+      console.error("Could not delete stored file", { file: full }, err);
     }
   }
 }

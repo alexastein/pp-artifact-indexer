@@ -58,3 +58,9 @@
 - Files changed: prompt-architecture.md (hash filled), .ai_logs/pa3/{own,peer}-iter1-prompt.txt, pipeline-logs/pa3/** (baseline semgrep.json/txt, SEMGREP_COMMAND.txt), .gitignore (keys/, *.pem).
 - Commands run: git rev-parse, git ls-remote, awk prompt extraction, shasum (1cb7cb07...b596 for both), python3 -m venv + pip install cryptography in ~/cs763-mock-token-issuer (keys already present, keygen skipped), docker run semgrep/semgrep with the 6 devsecops.yml configs.
 - Test results: Semgrep baseline = 1 finding (265 rules, 38 files). functional-codebase/ untouched so typecheck/tests not re-run. Three Downloads files (cross_service_remediation_analysis.md, security_remediation_journal.md, PA3_Claude_Code_Playbook.md) could not be copied: macOS Operation not permitted.
+
+## 2026-12-01 - PA3 iteration 2: Semgrep unsafe-formatstring in storage.ts
+- Prompt summary: triage the one Semgrep finding from iteration 1 (src/storage.ts console.error format string) and fix it; re-run definition of done.
+- Files changed: secure-codebase/src/storage.ts, secure-codebase/SECURITY_NOTES.md (Iteration 2 triage), secure-codebase/README.md (storage.ts line range 65-110).
+- Commands run: npm run typecheck, npm test, npm run build (in secure-codebase).
+- Test results: typecheck clean; 14 files, 186/186 tests pass (DB via docker-compose.test.yml with throw-away shell secrets); build clean. Full compose build + health not re-run (only log call arguments changed). Semgrep not re-run locally.
