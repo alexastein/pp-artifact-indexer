@@ -1,0 +1,90 @@
+# Peer manual negative tests, 2026-12-01 (peer secure-codebase at pa3-measured bcd1051, fresh docker compose stack, temporary throwaway .env, public key from the mock issuer). Measure only; no peer code changed.
+# Note: allocations listing hides returned rows by default; ?status=all shows all 7. Section 13 corrupts one stored key in the throwaway database.
+## 1 no token
+GET /assets/tickets no header                                    401
+## 2 alg none / 3 key confusion / bad sig
+alg_none                                                         401
+hs256_key_confusion                                              401
+bad_signature                                                    401
+tampered_payload                                                 401
+## 4 claims
+expired                                                          401
+not_yet_valid                                                    401
+missing_exp                                                      401
+wrong_issuer                                                     401
+wrong_audience                                                   401
+unknown_kid                                                      401
+jku_injection                                                    401
+alg_not_allowed                                                  401
+malformed                                                        401
+## 5 positive controls
+valid                                                            200
+valid_aud_array                                                  200
+## 6 object-level: ticket owned by Marcus (06)
+Elena GET Marcus's ticket 06                                     404
+Marcus GET his own ticket 06                                     200
+Samira(admin) GET ticket 06                                      200
+Student GET ticket 06                                            404
+Elena DELETE Marcus's ticket 05 (rejected one)                   404
+Elena PUT edit Marcus's pending/approved ticket 03               404
+   Elena's ticket list (should only hold her own):
+count 1 requesters ['11111111-0000-4000-8000-000000000001']
+   Student's ticket list:
+{"data":[],"total":0,"limit":50,"offset":0,"metrics":{"byStatus":{}}}
+## 7 role checks
+Elena (faculty) approves her own pending ticket 01               403
+Student creates a ticket                                         403
+Elena creates a ticket for a course that is not hers (CS777)     403
+Elena POST /assets (create an asset)                             400
+Elena allocate ticket                                            403
+Samira(admin) approves ticket 01 (positive control)              200
+## 8 spoofed identity in the body (the PA2 V1 attack)
+Elena PUT approve + actorId of the admin                         400
+No token PUT approve + actorId of the admin                      401
+No token POST /assets/tickets/.../allocate with admin actorId    401
+No token PUT /assets/<pool> creditTotal=999999 (PA2 V2 attack)   401
+## 9 key visibility (allocations)
+Marcus(requester)        rows 2 | tokens shown 2 | null 0 | ciphertext-looking 0 | sample VCH-AWS7-K2QF-M9ZD-R4T
+Elena(other faculty)     rows 1 | tokens shown 1 | null 0 | ciphertext-looking 0 | sample VCH-AZR3-T6YH-W2PL-N8Q
+Samira(admin)            rows 6 | tokens shown 6 | null 0 | ciphertext-looking 0 | sample HW-DL74-QW8N-5ZRT
+Student                  rows 0 | tokens shown 0 | null 0 | ciphertext-looking 0 | sample -
+## 10 at rest in the database
+7|7|0
+v1:ptdNuG9u2GwT50R
+v1:oODH63dIgKhQYUU
+## 11 headers / errors / user
+x-powered-by present? 0
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src '
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+403 body (Elena approving):
+{"error":{"message":"Not found"}}
+404 body (unknown id):
+{"error":{"message":"Not found"}}
+404 body (Elena -> Marcus's ticket):
+{"error":{"message":"Not found"}}
+app uid: 1000
+## 12 audit trail
+12
+                                Table "public.AuditLog"
+   Column   |              Type              | Collation | Nullable |      Default      
+------------+--------------------------------+-----------+----------+-------------------
+ id         | uuid                           |           | not null | 
+ createdAt  | timestamp(3) without time zone |           | not null | CURRENT_TIMESTAMP
+ sub        | text                           |           |          | 
+ action     | text                           |           | not null | 
+ objectType | text                           |           |          | 
+ objectId   | text                           |           |          | 
+ outcome    | text                           |           | not null | 
+ requestId  | text                           |           |          | 
+Indexes:
+    "AuditLog_pkey" PRIMARY KEY, btree (id)
+    "AuditLog_objectId_idx" btree ("objectId")
+    "AuditLog_sub_idx" btree (sub)
+Triggers:
+## 13 tamper: corrupt one stored key, read as admin
+UPDATE 1
+GET /assets/allocations as admin after corrupting 1 row          500
+{"error":{"message":"Internal server error"}}
