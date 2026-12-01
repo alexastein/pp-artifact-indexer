@@ -32,7 +32,7 @@ Brief reason: Writing the negative security tests first (forged/expired/wrong-au
 | Repository | Starting tag | Iterations used | Ending tag | Build result at pa3-measured |
 |---|---|---|---|---|
 | Own | pa2 | [1 or 2] | pa3-measured | [Builds / Broken by agent] |
-| Peer | [Peer's PA2 release tag] | [1 or 2] | pa3-measured | [Builds / Broken by agent] |
+| Peer | pa2 | [1 or 2] | pa3-measured | [Builds / Broken by agent] |
 ================================================================================
 SECTION 2: REMEDIATION SCOPE
 ================================================================================
