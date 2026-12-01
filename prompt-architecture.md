@@ -11,14 +11,15 @@ AI DELIVERABLE METADATA BLOCK
 ================================================================================
 Conceptual AI Contribution to this document: ~55% (Claude chat drafted the prompt structure and invariants; I chose the scope and STRIDE threats, checked every CWE against my PA2 triage report, and wrote the service-context sections and the run log)
 Summary of design-aid prompts: (1) I gave Claude chat the PA3 assignment text plus my PA2 sast-triage-report.md and security-analysis.md and asked for a stack-neutral secure-by-design prompt with one swappable service-context section. (2) I gave it the professor's template and asked it to reorganize the prompt to fit.
-Chat share link(s) or appendix path in ./.ai_logs/: [claude.ai share link]; session exports in ./.ai_logs/pa3/
+Chat share link(s) or appendix path in ./.ai_logs/: no share link; the measured Claude Code session exports are in ./.ai_logs/pa3/ and the exact prompts are saved beside them.
+How I used Claude: I used Claude to help me turn my rough ideas into a clear, complete prompt, then went back and edited the prompts myself until they produced the outcome I intended. I reviewed each prompt by hand before running it and then let the agent do its work in a single session, because it is powerful and works best when it is not interrupted. Claude helped me turn my thoughts into a complete working project, and it was also a very good debugger.
 ================================================================================
 SECTION 1: ENGINE AND RUN METADATA
 ================================================================================
 1.1 Engine and Model
 | Field | Value |
 |---|---|
-| Agent tool and version | Claude Code [run `claude --version`] |
+| Agent tool and version | Claude Code 2.1.334 |
 | Engine / provider | Anthropic |
 | Model string | claude-sonnet-5-5 |
 | Operational mode | Interactive CLI, `permissions.defaultMode: default` (auto-approve off). I approved every edit and command the agent proposed without changing it and typed no follow-up instructions. Fresh session per iteration, local Docker for build/tests. |
