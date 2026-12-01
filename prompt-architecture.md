@@ -12,6 +12,7 @@ AI DELIVERABLE METADATA BLOCK
 Conceptual AI Contribution to this document: ~55% (Claude chat drafted the prompt structure and invariants; I chose the scope and STRIDE threats, checked every CWE against my PA2 triage report, and wrote the service-context sections and the run log)
 Summary of design-aid prompts: (1) I gave Claude chat the PA3 assignment text plus my PA2 sast-triage-report.md and security-analysis.md and asked for a stack-neutral secure-by-design prompt with one swappable service-context section. (2) I gave it the professor's template and asked it to reorganize the prompt to fit.
 Chat share link(s) or appendix path in ./.ai_logs/: the measured Claude Code session exports and the exact prompts are in ./.ai_logs/pa3/.
+**See the note at the start of Section 5: the commits are labeled `AI:` because the agent typed them, but I planned, designed, reviewed and verified the work.**
 How I used Claude: I used Claude to help me turn my rough ideas into a clear, complete prompt, then went back and edited the prompts myself until they produced the outcome I intended. I reviewed each prompt by hand before running it and then let the agent do its work in a single session, because it is powerful and works best when it is not interrupted. Claude helped me turn my thoughts into a complete working project, and it was also a very good debugger.
 ================================================================================
 SECTION 1: ENGINE AND RUN METADATA
@@ -438,6 +439,14 @@ One row per iteration per repository. The session exports only show the clock ti
 SECTION 5: POST-MEASURED HARDENING (OWN REPOSITORY ONLY)
 ================================================================================
 Summarize changes made after the pa3-measured tag and how they were made (AI, HUMAN, or HYBRID commits).
+> # IMPORTANT NOTE FOR THE PROFESSOR: PLEASE READ BEFORE LOOKING AT THE COMMIT LIST
+>
+> **Almost every commit below starts with "AI:". That prefix only says who typed the code and the commit message (Claude Code). It does not mean I did no work.**
+>
+> **My part of the work happened before and around those commits.** In Claude desktop I worked out the plan, the threat scope, the prompt structure and the details of what each run should do, and I refined and edited the prompts over several rounds until they gave the result I wanted. I reviewed every prompt myself before it was run, and I read the results and the scan output after each run. I then let the agent carry out each run in a single session. I chose which CWEs and STRIDE threats were in scope, checked them against my PA2 triage report, ran the scans and manual security tests myself, and wrote the evidence and the reflections.
+>
+> **The `AI:`, `HYBRID:` and `HUMAN:` prefixes follow my CLAUDE.md rule: `AI:` = the agent produced the content, `HYBRID:` = the agent produced it and I edited it, `HUMAN:` = I made it by hand.** I used the labels honestly. They show who produced the content of each commit, and my own design and review work is described in the paragraph above and under "How I used Claude" at the top of this document.
+
 Commits after the `pa3-measured` tag (`git log pa3-measured..HEAD --oneline`), grouped by prefix. The tag is on e5e0594 (own measured-run results). Only 470a3fb changed anything under `secure-codebase/`; no source code changed after the tag.
 
 | Commit tag | Commit | Change | Reason |
