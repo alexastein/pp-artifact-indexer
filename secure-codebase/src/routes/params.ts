@@ -1,8 +1,8 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
-// Prompt Summary: "Implement manuscript file upload, download, delete and zip download"
+// Prompt Summary: "Implement manuscript file upload, download, delete and zip download; PA3: ctxOf(req) builds the request context from the verified principal"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: Reviewed line by line, no code changes (kept naive on purpose); notes in .ai_logs/conceptual_journal.md
-// Verification: Read through it and ran tests/artifacts.test.ts, tests/manuscript-files.test.ts, all pass
+// Human Modifications: none yet (PA3 changes were made by the agent; baseline notes in .ai_logs/conceptual_journal.md)
+// Verification: tests/authz.test.ts
 // Confidence: Medium
 
 import type { Request } from "express";

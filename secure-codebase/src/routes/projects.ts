@@ -1,8 +1,8 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
-// Prompt Summary: "Implement project CRUD and search endpoints (POST/GET/PUT/DELETE /api/v1/projects)"
+// Prompt Summary: "Implement project CRUD and search endpoints (POST/GET/PUT/DELETE /api/v1/projects); PA3 V2/V5: routes pass the principal to the repository; PUT needs revision_version"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: Reviewed line by line, no code changes (kept naive on purpose); notes in .ai_logs/conceptual_journal.md
-// Verification: Read through it and ran tests/projects.test.ts, all pass
+// Human Modifications: none yet (PA3 changes were made by the agent; baseline notes in .ai_logs/conceptual_journal.md)
+// Verification: tests/authz.test.ts, tests/projects.test.ts
 // Confidence: Medium
 
 import { Router } from "express";

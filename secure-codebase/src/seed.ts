@@ -1,8 +1,8 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
-// Prompt Summary: "Design PostgreSQL schema, migrations, seed script and DB tests for the master spec"
+// Prompt Summary: "Design PostgreSQL schema, migrations, seed script and DB tests for the master spec; PA3 Z4/Z5: seed members get user_id (token sub); mock user lookup by sub"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: Reviewed line by line, no code changes (kept naive on purpose); notes in .ai_logs/conceptual_journal.md
-// Verification: Read through it and ran tests/seed.test.ts, all pass
+// Human Modifications: none yet (PA3 changes were made by the agent; baseline notes in .ai_logs/conceptual_journal.md)
+// Verification: tests/seed.test.ts, tests/authz.test.ts
 // Confidence: Medium
 
 import { readFileSync } from "node:fs";

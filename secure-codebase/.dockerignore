@@ -3,3 +3,10 @@ dist
 coverage
 .env
 uploads
+.env
+.env.*
+keys
+*.pem
+tests
+.git
+SECURITY_NOTES.md

@@ -125,6 +125,17 @@ function toPrincipal(payload: JWTPayload): Principal {
   return { sub, roles: filtered };
 }
 
+// A JWT is three base64url parts joined by dots, so only these characters can appear (no regex needed, one pass).
+const BEARER_PREFIX = "bearer ";
+function hasOnlyTokenChars(token: string): boolean {
+  for (let i = 0; i < token.length; i++) {
+    const c = token.charCodeAt(i);
+    const ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 45 || c === 46 || c === 95;
+    if (!ok) return false;
+  }
+  return token.length > 0;
+}
+
 // Step 6: the middleware. A1: it is mounted before every API router, so a new route cannot skip it.
 // A5: every failure is the same 401 with a generic body, and the header the spec asks for.
 export function authenticate(verifier: TokenVerifier): RequestHandler {
@@ -135,13 +146,14 @@ export function authenticate(verifier: TokenVerifier): RequestHandler {
         .set("WWW-Authenticate", 'Bearer error="invalid_token"')
         .json({ error: { code: "unauthorized", message: "Invalid or missing bearer token" } });
     };
-    // exactly one "Bearer <token>" with a single space, nothing else
-    const match = /^Bearer ([A-Za-z0-9._~+/=-]+)$/i.exec(req.headers.authorization ?? "");
-    if (req.headers.authorization === undefined || req.headers.authorization.length > MAX_TOKEN_CHARS + 7 || !match) {
-      return reject();
-    }
+    // Step 6a: exactly one "Bearer <token>". The length is checked FIRST (V2), then the scheme, then the characters.
+    const header = req.headers.authorization;
+    if (typeof header !== "string" || header.length > MAX_TOKEN_CHARS + BEARER_PREFIX.length) return reject();
+    if (header.slice(0, BEARER_PREFIX.length).toLowerCase() !== BEARER_PREFIX) return reject();
+    const token = header.slice(BEARER_PREFIX.length);
+    if (!hasOnlyTokenChars(token)) return reject();
     try {
-      req.principal = await verifier.verify(match[1]);
+      req.principal = await verifier.verify(token);
     } catch {
       return reject();
     }

@@ -1,8 +1,8 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
-// Prompt Summary: "Implement artifact endpoints (manuscripts, videos, repositories) with git-host mock enrichment"
+// Prompt Summary: "Implement artifact endpoints (manuscripts, videos, repositories) with git-host mock enrichment; PA3 G4: calls are made with a signed token (alice)"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: Read every test line by line, no changes; notes in .ai_logs/conceptual_journal.md
-// Verification: Read through the tests and ran them, all pass
+// Human Modifications: none yet (PA3 changes were made by the agent; baseline notes in .ai_logs/conceptual_journal.md)
+// Verification: this file
 // Confidence: Medium
 
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";

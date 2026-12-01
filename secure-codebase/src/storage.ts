@@ -1,7 +1,7 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
 // Prompt Summary: "PA3: encrypted file storage under FILE_STORAGE_DIR with SHA-256 re-check after decryption"
-// AI Contribution: 90% AI generated / 10% human refactored
-// Human Modifications: none yet (the 10% is the PA2 baseline this file started from)
+// AI Contribution: 100% AI generated / 0% human refactored
+// Human Modifications: none yet (started from the PA2 baseline, which was also AI generated)
 // Verification: tests/manuscript-security.test.ts, tests/manuscript-files.test.ts
 // Confidence: Medium
 

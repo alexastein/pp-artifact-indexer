@@ -12,6 +12,7 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/cli.ts migrate",
     "seed": "tsx src/cli.ts seed",
+    "reencrypt": "tsx src/cli.ts reencrypt",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"

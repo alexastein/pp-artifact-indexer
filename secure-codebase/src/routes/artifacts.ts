@@ -1,8 +1,8 @@
 // Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
-// Prompt Summary: "Implement artifact endpoints (manuscripts, videos, repositories) with git-host mock enrichment"
+// Prompt Summary: "Implement artifact endpoints (manuscripts, videos, repositories) with git-host mock enrichment; PA3 V2: artifact routes pass the principal to the repository"
 // AI Contribution: 100% AI generated / 0% human refactored
-// Human Modifications: Reviewed line by line, no code changes (kept naive on purpose); notes in .ai_logs/conceptual_journal.md
-// Verification: Read through it and ran tests/artifacts.test.ts, all pass
+// Human Modifications: none yet (PA3 changes were made by the agent; baseline notes in .ai_logs/conceptual_journal.md)
+// Verification: tests/authz.test.ts, tests/artifacts.test.ts
 // Confidence: Medium
 
 import { Router } from "express";
