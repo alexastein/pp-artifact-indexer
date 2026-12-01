@@ -1,6 +1,6 @@
 # Cross-Service Remediation Analysis (PA3)
 
-> Draft written on 2026-12-01 from the scan output in `pipeline-logs/pa3/`, the four session exports in `.ai_logs/pa3/` and both `SECURITY_NOTES.md` files. Every cell is based on a log, a test result or a file I looked at. `[TODO]` marks what I could not verify or what needs my own words. "Iteration" means one agent session; the measured run had at most two per repository.
+> Draft written on 2026-12-01 from the scan output in `pipeline-logs/pa3/`, the four session exports in `.ai_logs/pa3/` and both `SECURITY_NOTES.md` files. Every cell is based on a log, a test result or a file I looked at. "Iteration" means one agent session; the measured run had at most two per repository.
 
 ## AI Deliverable Metadata
 
