@@ -1,6 +1,7 @@
 [
   {
     "id": "u-adm-01",
+    "sub": "admin",
     "displayName": "Portal Admin",
     "email": "admin@pp.example.edu",
     "role": "ADMIN",
@@ -8,6 +9,7 @@
   },
   {
     "id": "u-cur-01",
+    "sub": "carol",
     "displayName": "Dr. Ada Rivera",
     "email": "arivera@pp.example.edu",
     "role": "CURATOR",
@@ -15,6 +17,7 @@
   },
   {
     "id": "u-cur-02",
+    "sub": "erin",
     "displayName": "Prof. Ken Okafor",
     "email": "kokafor@pp.example.edu",
     "role": "CURATOR",
@@ -22,6 +25,7 @@
   },
   {
     "id": "u-stu-01",
+    "sub": "alice",
     "displayName": "Mia Chen",
     "email": "mchen@pp.example.edu",
     "role": "CONTRIBUTOR",
@@ -29,6 +33,7 @@
   },
   {
     "id": "u-stu-02",
+    "sub": "dave",
     "displayName": "Leo Park",
     "email": "lpark@pp.example.edu",
     "role": "CONTRIBUTOR",
@@ -36,6 +41,7 @@
   },
   {
     "id": "u-stu-03",
+    "sub": "bob",
     "displayName": "Sara Haddad",
     "email": "shaddad@pp.example.edu",
     "role": "CONTRIBUTOR",
