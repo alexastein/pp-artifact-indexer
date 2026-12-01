@@ -19,7 +19,7 @@ SECTION 1: ENGINE AND RUN METADATA
 1.1 Engine and Model
 | Field | Value |
 |---|---|
-| Agent tool and version | Claude Code 2.1.334 |
+| Agent tool and version | Claude Code 2.1.333 for own iterations 1 and 2 and peer iteration 1; Claude Code 2.1.334 for peer iteration 2 (the CLI updated between sessions; versions read from the first line of each session export; `claude --version` now reports 2.1.334) |
 | Engine / provider | Anthropic |
 | Model string | claude-sonnet-5-5 |
 | Operational mode | Interactive CLI, `permissions.defaultMode: default` (auto-approve off). I approved every edit and command the agent proposed without changing it and typed no follow-up instructions. Fresh session per iteration, local Docker for build/tests. |
@@ -422,25 +422,31 @@ SCAN OUTPUT FROM PREVIOUS ITERATION
 ```
 | Repository | Scan output added (tool, file or excerpt location) |
 |---|---|
-| Own | Semgrep text output, raw and unedited: pipeline-logs/pa3/iter1/semgrep.txt (appended in .ai_logs/pa3/own-iter2-prompt.txt). SonarQube: not used (no SONAR_TOKEN at the time). Trivy: not used (CI results were not available). |
-| Peer | Semgrep text output, raw and unedited: pipeline-logs/pa3/peer/iter1/semgrep.txt (appended in .ai_logs/pa3/peer-iter2-prompt.txt) |
+| Own | Semgrep text output, raw and unedited: pipeline-logs/pa3/iter1/semgrep.txt (appended in .ai_logs/pa3/own-iter2-prompt.txt). SonarQube: not used (no SONAR_TOKEN at the time). Trivy: not used (CI results were not available). Nothing else was added: the first part of `own-iter2-prompt.txt` is byte-identical to `own-iter1-prompt.txt` (checked with `cmp`). |
+| Peer | Semgrep text output, raw and unedited: pipeline-logs/pa3/peer/iter1/semgrep.txt (appended in .ai_logs/pa3/peer-iter2-prompt.txt). Nothing else was added: the first part of `peer-iter2-prompt.txt` is byte-identical to `peer-iter1-prompt.txt` (checked with `cmp`). |
 ================================================================================
 SECTION 4: MEASURED RUN LOG
 ================================================================================
-One row per iteration per repository.
+One row per iteration per repository. The session exports only show the clock time, so the calendar date is taken from the file dates and commit dates (all 2026-12-01). Counts are Semgrep findings with the same six rulesets (`pipeline-logs/pa3/SEMGREP_COMMAND.txt`). SonarQube and Trivy were not run for the measured iterations, so no counts exist for them.
 | Date | Repository | Iteration | Agent stop reason | Scan tool(s) | Findings before / after | Notes |
 |---|---|---|---|---|---|---|
-| 2026-12-01 | Own | 1 | Reported done (~22 min, single session) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 at pa2 / 1 after iter 1 (the same unsafe-formatstring rule, which the agent judged a false positive) | typecheck pass; tests 186/186 with the README DB (10 of 14 files fail to start without a DB); Docker builds, health 200, 401 without token |
-| 2026-12-01 | Own | 2 | Reported done (~2 min) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 after iter 1 / 0 after iter 2 | agent fixed storage.ts log format string; tests 186/186; Docker builds, health 200, 401 without token |
-| 2026-12-01 | Peer | 1 | Reported done (~23 min, single session) | Semgrep | Semgrep 1 at pa2 (Dockerfile missing-user) / 1 after iter 1 (new gcm-no-tag-length in crypto.ts) | tests 191/191; Docker builds, health 200, 401 without token; all V1-V6 and T1-T3 resolved |
-| 2026-12-01 | Peer | 2 | Reported done (~2 min) | Semgrep | Semgrep 1 after iter 1 / 0 after iter 2 | agent pinned the GCM auth tag length; tests 192/192; Docker builds, health 200, 401 without token |
+| 2026-12-01 (export ends "done 3:52 PM") | Own | 1 | Reported done: final report written, no question or error (22m 26s, single session) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 at pa2 / 1 after iter 1 (the same unsafe-formatstring rule, which the agent judged a false positive) | typecheck pass; tests 186/186 with the README DB (10 of 14 files fail to start without a DB); Docker builds, health 200, 401 without token |
+| 2026-12-01 ("done 4:20 PM") | Own | 2 | Reported done: final report written (2m 15s) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 after iter 1 / 0 after iter 2 | agent fixed storage.ts log format string; tests 186/186; Docker builds, health 200, 401 without token |
+| 2026-12-01 ("done 5:25 PM") | Peer | 1 | Reported done: final report written, no question or error (23m 1s, single session) | Semgrep | Semgrep 1 at pa2 (Dockerfile missing-user) / 1 after iter 1 (new gcm-no-tag-length in crypto.ts) | tests 191/191; Docker builds, health 200, 401 without token; all V1-V6 and T1-T3 resolved |
+| 2026-12-01 ("done 5:38 PM") | Peer | 2 | Reported done: final report written (1m 55s) | Semgrep | Semgrep 1 after iter 1 / 0 after iter 2 | agent pinned the GCM auth tag length; tests 192/192; Docker builds, health 200, 401 without token |
 ================================================================================
 SECTION 5: POST-MEASURED HARDENING (OWN REPOSITORY ONLY)
 ================================================================================
 Summarize changes made after the pa3-measured tag and how they were made (AI, HUMAN, or HYBRID commits).
-| Commit tag | Change | Reason |
-|---|---|---|
-| AI: (470a3fb) | secure-codebase/README.md: corrected the `src/routes/params.ts` line range in the JWT / Authorization Reference (19-30 to 18-29) and added `tests/readme-reference.test.ts`, which checks every cited path and line range | After the tag I audited the code against Section 2 and the five minimum requirements and found no unresolved item. The only defect was this one drifted README range, found by the new test. This is the only change to secure-codebase/ after pa3-measured; no source code changed. |
-| AI: (this commit and pipeline-logs/pa3/final/) | Final scans: Semgrep 0, Trivy filesystem 0, Trivy runtime image 0, 216/216 tests, Docker build healthy | Record the end state after the measured run. SonarQube and the GitHub Actions run are not included (no token / no `gh` locally). |
-| AI: (aea1448, 1daace4, faec7ec, 3264014, ec622bf) | Peer-repository setup, baseline, iteration 1 and 2 logs, and the tables in this document | Documentation and logs for the measured run of the peer repository; no code in either codebase |
-| HYBRID: (80bb992, ee06eb4) | The "How I used Claude" paragraph and Claude Code version in this document | Wording came from my own description, edited by Claude |
+Commits after the `pa3-measured` tag (`git log pa3-measured..HEAD --oneline`), grouped by prefix. The tag is on e5e0594 (own measured-run results). Only 470a3fb changed anything under `secure-codebase/`; no source code changed after the tag.
+
+| Commit tag | Commit | Change | Reason |
+|---|---|---|---|
+| AI: | 470a3fb | Corrected the `src/routes/params.ts` line range in the README JWT / Authorization Reference (19-30 to 18-29) and added `secure-codebase/tests/readme-reference.test.ts`, which checks every cited path and line range | After the tag I audited the code against Section 2 and the five minimum requirements and found no unresolved item; the only defect was this drifted range, caught by the new test |
+| AI: | fb6a8be | Final scans in `pipeline-logs/pa3/final/` (Semgrep 0, Trivy filesystem 0, Trivy runtime image 0, 216/216 tests, Docker healthy) and this table | Record the end state after the measured run; SonarQube and the GitHub Actions run are not included (no token, no `gh` locally) |
+| AI: | aea1448, 1daace4, faec7ec | Peer repository setup and baseline, iteration 1 results with the iteration 2 prompt, iteration 2 results | Logs and scan output for the peer measured run; no code in either codebase |
+| AI: | 3264014, ec622bf | Filled the run tables and the peer fork URL in this document | Documentation only |
+| AI: | (this commit) | Filled the run metadata in this document (Claude Code versions, stop reasons, Section 5) | Documentation only |
+| HYBRID: | 80bb992, ee06eb4 | "How I used Claude" paragraph and share-link wording in this document | The wording came from my own description and was edited by Claude |
+| HYBRID: | 9f9fb68 | Filled `.ai_logs/security_remediation_journal.md` with the real file/line references and the manual test results | Evidence from my manual negative tests, written up with Claude; two differing results are flagged in the journal |
+| HUMAN: | none | No hand-made commits after the tag | [TODO: add any commit you make yourself] |
