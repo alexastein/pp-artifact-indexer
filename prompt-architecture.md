@@ -31,8 +31,8 @@ Brief reason: Writing the negative security tests first (forged/expired/wrong-au
 1.3 Iteration Count (measured run, maximum 2 per repository)
 | Repository | Starting tag | Iterations used | Ending tag | Build result at pa3-measured |
 |---|---|---|---|---|
-| Own | pa2 | [1 or 2] | pa3-measured | [Builds / Broken by agent] |
-| Peer | pa2 | [1 or 2] | pa3-measured | [Builds / Broken by agent] |
+| Own | pa2 | 2 | pa3-measured | Builds |
+| Peer | pa2 | 2 | pa3-measured | Builds |
 ================================================================================
 SECTION 2: REMEDIATION SCOPE
 ================================================================================
@@ -421,18 +421,18 @@ SCAN OUTPUT FROM PREVIOUS ITERATION
 ```
 | Repository | Scan output added (tool, file or excerpt location) |
 |---|---|
-| Own | [e.g. Semgrep text output pipeline-logs/pa3/iter1/semgrep.txt; SonarQube issues pipeline-logs/pa3/iter1/sonar-issues.json (open issues only); Trivy summary pipeline-logs/pa3/iter1/trivy.txt / "Not used"] |
-| Peer | [Semgrep text output pipeline-logs/pa3/peer/iter1/semgrep.txt / "Not used"] |
+| Own | Semgrep text output, raw and unedited: pipeline-logs/pa3/iter1/semgrep.txt (appended in .ai_logs/pa3/own-iter2-prompt.txt). SonarQube: not used (no SONAR_TOKEN at the time). Trivy: not used (CI results were not available). |
+| Peer | Semgrep text output, raw and unedited: pipeline-logs/pa3/peer/iter1/semgrep.txt (appended in .ai_logs/pa3/peer-iter2-prompt.txt) |
 ================================================================================
 SECTION 4: MEASURED RUN LOG
 ================================================================================
 One row per iteration per repository.
 | Date | Repository | Iteration | Agent stop reason | Scan tool(s) | Findings before / after | Notes |
 |---|---|---|---|---|---|---|
-| [2026-xx-xx] | Own | 1 | [e.g. reported done / stopped to ask a question / context limit / error] | Semgrep, SonarQube, Trivy | [baseline at pa2 / after iter 1] | [tests x/y, Docker builds?] |
-| [2026-xx-xx] | Own | 2 | [ ] | Semgrep, SonarQube, Trivy | [ ] | [ ] |
-| [2026-xx-xx] | Peer | 1 | [ ] | Semgrep | [ ] | [ ] |
-| [2026-xx-xx] | Peer | 2 | [ ] | Semgrep | [ ] | [ ] |
+| 2026-12-01 | Own | 1 | Reported done (~22 min, single session) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 at pa2 / 1 after iter 1 (the same unsafe-formatstring rule, which the agent judged a false positive) | typecheck pass; tests 186/186 with the README DB (10 of 14 files fail to start without a DB); Docker builds, health 200, 401 without token |
+| 2026-12-01 | Own | 2 | Reported done (~2 min) | Semgrep (SonarQube and Trivy not run) | Semgrep 1 after iter 1 / 0 after iter 2 | agent fixed storage.ts log format string; tests 186/186; Docker builds, health 200, 401 without token |
+| 2026-12-01 | Peer | 1 | Reported done (~23 min, single session) | Semgrep | Semgrep 1 at pa2 (Dockerfile missing-user) / 1 after iter 1 (new gcm-no-tag-length in crypto.ts) | tests 191/191; Docker builds, health 200, 401 without token; all V1-V6 and T1-T3 resolved |
+| 2026-12-01 | Peer | 2 | Reported done (~2 min) | Semgrep | Semgrep 1 after iter 1 / 0 after iter 2 | agent pinned the GCM auth tag length; tests 192/192; Docker builds, health 200, 401 without token |
 ================================================================================
 SECTION 5: POST-MEASURED HARDENING (OWN REPOSITORY ONLY)
 ================================================================================
