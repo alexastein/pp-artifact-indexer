@@ -440,4 +440,7 @@ SECTION 5: POST-MEASURED HARDENING (OWN REPOSITORY ONLY)
 Summarize changes made after the pa3-measured tag and how they were made (AI, HUMAN, or HYBRID commits).
 | Commit tag | Change | Reason |
 |---|---|---|
-| [HUMAN: / HYBRID: / AI:] | [ ] | [ ] |
+| AI: (470a3fb) | secure-codebase/README.md: corrected the `src/routes/params.ts` line range in the JWT / Authorization Reference (19-30 to 18-29) and added `tests/readme-reference.test.ts`, which checks every cited path and line range | After the tag I audited the code against Section 2 and the five minimum requirements and found no unresolved item. The only defect was this one drifted README range, found by the new test. This is the only change to secure-codebase/ after pa3-measured; no source code changed. |
+| AI: (this commit and pipeline-logs/pa3/final/) | Final scans: Semgrep 0, Trivy filesystem 0, Trivy runtime image 0, 216/216 tests, Docker build healthy | Record the end state after the measured run. SonarQube and the GitHub Actions run are not included (no token / no `gh` locally). |
+| AI: (aea1448, 1daace4, faec7ec, 3264014, ec622bf) | Peer-repository setup, baseline, iteration 1 and 2 logs, and the tables in this document | Documentation and logs for the measured run of the peer repository; no code in either codebase |
+| HYBRID: (80bb992, ee06eb4) | The "How I used Claude" paragraph and Claude Code version in this document | Wording came from my own description, edited by Claude |

@@ -64,3 +64,9 @@
 - Files changed: secure-codebase/src/storage.ts, secure-codebase/SECURITY_NOTES.md (Iteration 2 triage), secure-codebase/README.md (storage.ts line range 65-110).
 - Commands run: npm run typecheck, npm test, npm run build (in secure-codebase).
 - Test results: typecheck clean; 14 files, 186/186 tests pass (DB via docker-compose.test.yml with throw-away shell secrets); build clean. Full compose build + health not re-run (only log call arguments changed). Semgrep not re-run locally.
+
+## 2026-12-01 - PA3 post-measured audit and final scans
+- Prompt summary: after pa3-measured, audit secure-codebase against Section 2 and the 5 minimum requirements, fix gaps with tests, verify the README JWT / Authorization Reference, record final scans.
+- Files changed: secure-codebase/README.md (params.ts range), secure-codebase/tests/readme-reference.test.ts (new), pipeline-logs/pa3/final/**.
+- Commands run: typecheck, build, npm test with DB, docker compose up --build and down, semgrep (saved command), trivy fs and image via docker.
+- Test results: 15 files, 216/216 tests pass; Semgrep 0 findings; Trivy fs 0 and image 0 (HIGH/CRITICAL). Sonar and the GitHub Actions run were not available here.

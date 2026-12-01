@@ -1,0 +1,16 @@
+## docker compose up --build -d
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-api-1 Starting 
+ Container secure-codebase-api-1 Started 
+## health
+{"status":"ok"}
+HTTP 200
+## no token
+HTTP 401
+## down
+ Volume secure-codebase_manuscript_files Removed 
+ Volume secure-codebase_pg_data Removed 
+ Network secure-codebase_default Removed 

@@ -1,0 +1,26 @@
+## typecheck
+> pp-artifact-indexer-service@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck rc=
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+## npm test (README DB setup)
+
+> pp-artifact-indexer-service@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/lexistein/Desktop/CS763/pp-artifact-indexer/secure-codebase
+
+
+ Test Files  15 passed (15)
+      Tests  216 passed (216)
+   Start at  18:02:31
+   Duration  3.09s (tests 72%, import 25%, transform 3%)
+
+## build
+> pp-artifact-indexer-service@0.1.0 build
+> tsc -p tsconfig.build.json
+
+ Network secure-codebase_default Removed 
