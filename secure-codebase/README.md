@@ -243,4 +243,4 @@ File paths are relative to `secure-codebase/`. Line ranges match the committed c
 | 6 | Validation schemas | `src/validation.ts:16-96` | Unit id allowlist, linear-time e-mail check, strict member / project / update schemas. |
 | | | `src/validation.ts:98-232` | Query parameter validation (page and page_size caps, ids, dates, sort). |
 | | | `src/validation.ts:235-288` | Strict artifact schemas (http / https URLs only). |
-| | | `src/routes/params.ts:19-30` | Path id checks (UUID or 404). |
+| | | `src/routes/params.ts:18-29` | Path id checks (UUID or 404). |
