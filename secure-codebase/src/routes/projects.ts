@@ -10,7 +10,8 @@ import type pg from "pg";
 import { AppError } from "../errors.js";
 import { createProject, deleteProject, getProject, searchProjects, updateProject } from "../projects-repo.js";
 import { deleteStoredFiles } from "../storage.js";
-import { UUID_RE, parseOrThrow, parseSearchQuery, projectBodySchema } from "../validation.js";
+import { UUID_RE, parseOrThrow, parseSearchQuery, projectBodySchema, projectUpdateSchema } from "../validation.js";
+import { ctxOf } from "./params.js";
 
 // Step 1: a malformed id can never exist, so it is a 404 too (and never reaches Postgres, which would error).
 function projectIdOf(raw: string | string[] | undefined): string {
@@ -35,30 +36,31 @@ export function projectsRouter(db: () => pg.Pool): Router {
   // Step 4: create -> 201 with the full project
   router.post("/", async (req, res) => {
     const input = parseOrThrow(projectBodySchema, req.body ?? {});
-    const project = await createProject(db(), input);
+    const project = await createProject(db(), ctxOf(req), input);
     res.status(201).location(`/api/v1/projects/${project!.id}`).json(project);
   });
 
   // Step 5: read one
   router.get("/:project_id", async (req, res) => {
-    const project = await getProject(db(), projectIdOf(req.params.project_id));
+    const project = await getProject(db(), projectIdOf(req.params.project_id), ctxOf(req).principal);
     if (!project) throw notFound();
     res.json(project);
   });
 
-  // Step 6: update (full replacement of title, description, members and units)
+  // Step 6: update (full replacement of title, description, members and units; needs the current revision_version)
   router.put("/:project_id", async (req, res) => {
     const id = projectIdOf(req.params.project_id);
-    const input = parseOrThrow(projectBodySchema, req.body ?? {});
-    const project = await updateProject(db(), id, input);
+    // Step 6a: the body must carry revision_version (the version the client saw). The repository does the
+    // authorization (403), existence (404) and version (409) checks inside the UPDATE itself.
+    const input = parseOrThrow(projectUpdateSchema, req.body ?? {});
+    const project = await updateProject(db(), ctxOf(req), id, input);
     if (!project) throw notFound();
     res.json(project);
   });
 
   // Step 7: delete the project, then remove its stored manuscript files from disk
   router.delete("/:project_id", async (req, res) => {
-    const files = await deleteProject(db(), projectIdOf(req.params.project_id));
-    if (files === null) throw notFound();
+    const files = await deleteProject(db(), ctxOf(req), projectIdOf(req.params.project_id));
     await deleteStoredFiles(files);
     res.status(204).end();
   });

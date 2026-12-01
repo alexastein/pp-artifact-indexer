@@ -18,7 +18,7 @@ import {
 import { AppError } from "../errors.js";
 import { deleteStoredFiles } from "../storage.js";
 import { ArtifactType, artifactSchemas, isArtifactType, parseOrThrow } from "../validation.js";
-import { artifactIdOf, artifactNotFound, projectParam, requireProject } from "./params.js";
+import { artifactIdOf, artifactNotFound, ctxOf, projectParam, requireProject } from "./params.js";
 
 // Step 1: an artifact type outside manuscripts/videos/repositories is a 404.
 function typeOf(raw: unknown): ArtifactType {
@@ -43,7 +43,7 @@ export function artifactsRouter(db: () => pg.Pool): Router {
     const type = typeOf(req.params.artifact_type);
     const projectId = await requireProject(db(), projectParam(req));
     const input = parseOrThrow(artifactSchemas[type] as never, req.body ?? {}) as Record<string, unknown>;
-    const artifact = await createArtifact(db(), projectId, type, input);
+    const artifact = await createArtifact(db(), ctxOf(req), projectId, type, input);
     res.status(201).location(`/api/v1/projects/${projectId}/artifacts/${type}/${artifact.id}`).json(artifact);
   });
 
@@ -70,7 +70,7 @@ export function artifactsRouter(db: () => pg.Pool): Router {
     const projectId = await requireProject(db(), projectParam(req));
     const id = artifactIdOf(req.params.artifact_id);
     const input = parseOrThrow(artifactSchemas[type] as never, req.body ?? {}) as Record<string, unknown>;
-    const artifact = await updateArtifact(db(), projectId, type, id, input);
+    const artifact = await updateArtifact(db(), ctxOf(req), projectId, type, id, input);
     if (!artifact) throw artifactNotFound();
     res.json(artifact);
   });
@@ -79,8 +79,7 @@ export function artifactsRouter(db: () => pg.Pool): Router {
   router.delete("/:artifact_type/:artifact_id", async (req, res) => {
     const type = typeOf(req.params.artifact_type);
     const projectId = await requireProject(db(), projectParam(req));
-    const files = await deleteArtifact(db(), projectId, type, artifactIdOf(req.params.artifact_id));
-    if (files === null) throw artifactNotFound();
+    const files = await deleteArtifact(db(), ctxOf(req), projectId, type, artifactIdOf(req.params.artifact_id));
     await deleteStoredFiles(files);
     res.status(204).end();
   });

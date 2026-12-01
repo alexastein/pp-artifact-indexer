@@ -7,11 +7,14 @@
 
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { app } from "../src/app.js";
+import { createApp } from "../src/app.js";
+import { makeTestAuth, testAppOptions } from "./auth-helpers.js";
 
 describe("GET /health", () => {
   it("returns status ok", async () => {
     // Step 1: we call the endpoint through supertest (no real port needed).
+    // (the app needs a token verifier now, but /health must work WITHOUT a token)
+    const app = createApp(() => { throw new Error("no database needed for /health"); }, testAppOptions(await makeTestAuth()));
     const res = await request(app).get("/health");
 
     // Step 2: we check the status code and the JSON body.

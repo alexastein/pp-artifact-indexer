@@ -8,17 +8,17 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import request from "supertest";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
 import { runMigrations } from "../src/migrate.js";
 import { seed } from "../src/seed.js";
+import { asUser, buildApp, makeTestAuth } from "./auth-helpers.js";
+import type { Api } from "./auth-helpers.js";
 import { createTestSchema } from "./helpers.js";
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;
-let api: ReturnType<typeof request>;
+let api: Api; // every call is made by the user "alice" (a student) with a real signed token
 let uploadRoot: string;
 
 const KNOWN_MISSING_ID = "00000000-0000-4000-8000-000000000000";
@@ -29,7 +29,8 @@ beforeAll(async () => {
   await runMigrations(pool);
   await seed(pool); // loads the academic units (and the seed project, removed next)
   await pool.query("DELETE FROM projects");
-  api = request(createApp(() => pool));
+  const auth = await makeTestAuth();
+  api = asUser(buildApp(pool, auth), await auth.tokenFor("alice"));
   uploadRoot = await mkdtemp(path.join(os.tmpdir(), "pp-uploads-"));
   process.env.FILE_STORAGE_DIR = uploadRoot;
 });
@@ -91,7 +92,8 @@ describe("POST /api/v1/projects", () => {
     });
     expect(res.body.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(res.body.created_at).toBeTruthy();
-    expect(res.body.members.map((m: any) => m.name).sort()).toEqual(["Ken", "Mia"]);
+    // the creator (alice, from the token) is added as a member too: "Mia Chen" comes from the local mock users
+    expect(res.body.members.map((m: any) => m.name).sort()).toEqual(["Ken", "Mia", "Mia Chen"]);
     expect(res.body.academic_units.map((u: any) => u.id).sort()).toEqual(["c-cs763-f26", "lab-sail", "prog-mscis"]);
     expect(res.body.academic_units.find((u: any) => u.id === "lab-sail").unit_type).toBe("lab");
   });
@@ -139,7 +141,7 @@ describe("GET /api/v1/projects/:id", () => {
     const res = await api.get(`/api/v1/projects/${p.id}`);
     expect(res.status).toBe(200);
     expect(res.body.title).toBe("Read me");
-    expect(res.body.members).toHaveLength(2);
+    expect(res.body.members).toHaveLength(3); // 2 from the body + the creator
     expect(res.body.academic_units).toHaveLength(3);
     expect(res.body.artifact_counts).toEqual({ manuscripts: 2, videos: 1, repositories: 0 });
   });
@@ -157,6 +159,7 @@ describe("PUT /api/v1/projects/:id", () => {
   it("updates fields, members and units and bumps revision_version and updated_at", async () => {
     const p = await createProject({ ...valid, title: "Before" });
     const res = await api.put(`/api/v1/projects/${p.id}`).send({
+      revision_version: p.revision_version,
       title: "After",
       description: "new text",
       members: [member("Sara", "advisor")],
@@ -166,28 +169,32 @@ describe("PUT /api/v1/projects/:id", () => {
     expect(res.body.title).toBe("After");
     expect(res.body.description).toBe("new text");
     expect(res.body.revision_version).toBe(2);
-    expect(res.body.members).toEqual([expect.objectContaining({ name: "Sara", role: "advisor" })]);
+    // the descriptive members are replaced; the creator's access row (user_id alice) is kept
+    expect(res.body.members).toEqual([
+      expect.objectContaining({ name: "Mia Chen", user_id: "alice" }),
+      expect.objectContaining({ name: "Sara", role: "advisor" }),
+    ]);
     expect(res.body.academic_units.map((u: any) => u.id)).toEqual(["lab-hci"]);
     expect(new Date(res.body.updated_at).getTime()).toBeGreaterThanOrEqual(new Date(p.updated_at).getTime());
     expect(res.body.created_at).toBe(p.created_at);
 
-    const again = await api.put(`/api/v1/projects/${p.id}`).send({ title: "After", members: [member("Sara")], unit_ids: ["lab-hci"] });
+    const again = await api.put(`/api/v1/projects/${p.id}`).send({ revision_version: 2, title: "After", members: [member("Sara")], unit_ids: ["lab-hci"] });
     expect(again.body.revision_version).toBe(3);
     expect(again.body.description).toBe(""); // PUT replaces: omitted description resets to empty
   });
 
   it("returns 404 for unknown ids, 400 for bad bodies, and leaves data unchanged on failure", async () => {
-    expect((await api.put(`/api/v1/projects/${KNOWN_MISSING_ID}`).send(valid)).status).toBe(404);
+    expect((await api.put(`/api/v1/projects/${KNOWN_MISSING_ID}`).send({ ...valid, revision_version: 1 })).status).toBe(404);
 
     const p = await createProject({ ...valid, title: "Stable" });
-    expect((await api.put(`/api/v1/projects/${p.id}`).send({ ...valid, members: [] })).status).toBe(400);
+    expect((await api.put(`/api/v1/projects/${p.id}`).send({ ...valid, revision_version: 1, members: [] })).status).toBe(400);
     // unknown unit fails midway through the transaction -> everything rolls back
-    const bad = await api.put(`/api/v1/projects/${p.id}`).send({ ...valid, title: "Changed", unit_ids: ["nope"] });
+    const bad = await api.put(`/api/v1/projects/${p.id}`).send({ ...valid, revision_version: 1, title: "Changed", unit_ids: ["nope"] });
     expect(bad.status).toBe(400);
     const after = (await api.get(`/api/v1/projects/${p.id}`)).body;
     expect(after.title).toBe("Stable");
     expect(after.revision_version).toBe(1);
-    expect(after.members).toHaveLength(2);
+    expect(after.members).toHaveLength(3); // 2 from the body + the creator
     expect(after.academic_units).toHaveLength(3);
   });
 });

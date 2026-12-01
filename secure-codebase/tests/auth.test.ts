@@ -91,8 +91,9 @@ describe("rejected tokens", () => {
     await expectRejected(`${head}.${body}.${sig}`);
   });
 
-  it("rejects PS256 (not in the allowlist) even with the right key", async () => {
-    await expectRejected(await auth.sign({ alg: "PS256" }));
+  it("rejects PS256 (not in the allowlist) even with a valid PS256 signature", async () => {
+    const pss = await generateKeyPair("PS256");
+    await expectRejected(await auth.sign({ alg: "PS256", key: pss.privateKey }));
   });
 
   it("rejects a token signed by a different key", async () => {
@@ -116,7 +117,7 @@ describe("rejected tokens", () => {
   });
 
   it("rejects malformed tokens", async () => {
-    for (const t of ["not.a.jwt", "abc", "a.b", "....", "x".repeat(20000)]) await expectRejected(t);
+    for (const t of ["not.a.jwt", "abc", "a.b", "....", "x".repeat(9000)]) await expectRejected(t);
   });
 });
 

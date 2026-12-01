@@ -13,29 +13,77 @@ export const MEMBER_ROLES = ["student", "faculty", "advisor", "teaching_assistan
 export const ARTIFACT_TYPES = ["manuscripts", "videos", "repositories"] as const;
 export type ArtifactType = (typeof ARTIFACT_TYPES)[number];
 
-// Step 1: body for POST and PUT. We lower-case emails so the unique (project, email) rule is not case-sensitive.
-const memberSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  email: z.string().trim().toLowerCase().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "must be a valid email"),
-  role: z.enum(MEMBER_ROLES),
-});
+// Step 1a: ids of academic units (lab-sail, c-cs763-f26, ...) use a small allowlist alphabet. The length is
+// checked first (V2) and the pattern has no nested quantifiers, so it runs in linear time.
+export const UNIT_ID_RE = /^[A-Za-z0-9_-]+$/;
+const unitId = z.string().min(1).max(100).regex(UNIT_ID_RE, "invalid id");
+
+// Step 1b: e-mail check without a backtracking regex (V9, CWE-1333). We check the length FIRST, then split at
+// the single "@" and test each part; every step is linear in the string length.
+const LABEL_RE = /^[A-Za-z0-9-]+$/;
+export function isValidEmail(value: string): boolean {
+  if (value.length < 3 || value.length > 254) return false;
+  const at = value.indexOf("@");
+  if (at < 1 || at !== value.lastIndexOf("@")) return false;
+  const local = value.slice(0, at);
+  if (local.length > 64) return false;
+  for (let i = 0; i < local.length; i++) {
+    const code = local.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f) return false; // no spaces or control characters
+  }
+  const labels = value.slice(at + 1).split(".");
+  if (labels.length < 2) return false;
+  return labels.every((l) => l.length >= 1 && l.length <= 63 && LABEL_RE.test(l) && !l.startsWith("-") && !l.endsWith("-"));
+}
+
+// Step 1c: body for POST and PUT. We lower-case emails so the unique (project, email) rule is not case-sensitive.
+// Every object is strict: an unknown field (owner_sub, roles, ...) is a 400 and is never silently used (A6, V1).
+// user_id is the member's sub. Only entries WITH a user_id grant access; name/email/role are descriptive (T-S4).
+const memberSchema = z
+  .object({
+    user_id: z.string().min(1).max(128).regex(/^[^\u0000-\u001f\u007f]+$/, "invalid user_id").optional(),
+    name: z.string().trim().min(1).max(200),
+    email: z
+      .string()
+      .max(254, { abort: true })
+      .trim()
+      .toLowerCase()
+      .refine(isValidEmail, "must be a valid email"),
+    role: z.enum(MEMBER_ROLES),
+  })
+  .strict();
+
+const projectFields = {
+  title: z.string().trim().min(1).max(300),
+  description: z.string().max(10000).default(""),
+  members: z.array(memberSchema).min(1).max(100),
+  unit_ids: z
+    .array(unitId)
+    .min(1)
+    .max(50)
+    .transform((ids) => [...new Set(ids)]), // drop duplicates quietly
+};
+type MemberInput = z.infer<typeof memberSchema>;
+const uniqueMembers = (b: { members: MemberInput[] }) => new Set(b.members.map((m) => m.email)).size === b.members.length;
+const uniqueUserIds = (b: { members: MemberInput[] }) => {
+  const ids = b.members.map((m) => m.user_id).filter((u): u is string => u !== undefined);
+  return new Set(ids).size === ids.length;
+};
 
 export const projectBodySchema = z
-  .object({
-    title: z.string().trim().min(1).max(300),
-    description: z.string().max(10000).default(""),
-    members: z.array(memberSchema).min(1).max(100),
-    unit_ids: z
-      .array(z.string().min(1).max(100))
-      .min(1)
-      .max(50)
-      .transform((ids) => [...new Set(ids)]), // drop duplicates quietly
-  })
-  .refine((b) => new Set(b.members.map((m) => m.email)).size === b.members.length, {
-    message: "members must have unique emails",
-    path: ["members"],
-  });
+  .object(projectFields)
+  .strict()
+  .refine(uniqueMembers, { message: "members must have unique emails", path: ["members"] })
+  .refine(uniqueUserIds, { message: "members must have unique user_id values", path: ["members"] });
 export type ProjectInput = z.infer<typeof projectBodySchema>;
+
+// Step 1d: PUT also needs the version the client last saw (H5, V5): a stale version is a 409.
+export const projectUpdateSchema = z
+  .object({ ...projectFields, revision_version: z.number().int().min(1).max(2_147_483_647) })
+  .strict()
+  .refine(uniqueMembers, { message: "members must have unique emails", path: ["members"] })
+  .refine(uniqueUserIds, { message: "members must have unique user_id values", path: ["members"] });
+export type ProjectUpdateInput = z.infer<typeof projectUpdateSchema>;
 
 // Step 2: turns a zod failure into our 400 error with a list of field problems.
 export function parseOrThrow<T>(schema: z.ZodType<T>, data: unknown): T {
@@ -63,6 +111,7 @@ export interface SearchParams {
 }
 
 export const MAX_PAGE_SIZE = 100;
+export const MAX_PAGE = 1000; // V4: page * page_size is therefore at most 100 000 rows deep
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -92,6 +141,15 @@ function parseIntParam(name: string, raw: string | undefined, def: number, min: 
   return n;
 }
 
+// Unit ids in the query use the same allowlist as in bodies (length first, then a linear pattern).
+function unitIdParam(name: string, raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  if (raw.length > 100 || !UNIT_ID_RE.test(raw)) {
+    throw new AppError(400, "validation_error", `${name} is not a valid id`, [{ field: name, message: "invalid id" }]);
+  }
+  return raw;
+}
+
 export function parseSearchQuery(query: Record<string, unknown>): SearchParams {
   // Step 3a: every value must be a single string (so ?lab_id=a&lab_id=b is rejected, not guessed at).
   const q: Record<string, string> = {};
@@ -107,7 +165,7 @@ export function parseSearchQuery(query: Record<string, unknown>): SearchParams {
 
   const params: SearchParams = {
     hasArtifactTypes: [],
-    page: parseIntParam("page", q.page, 1, 1, 1_000_000),
+    page: parseIntParam("page", q.page, 1, 1, MAX_PAGE),
     pageSize: parseIntParam("page_size", q.page_size, 20, 1, MAX_PAGE_SIZE),
     sortField: "created_at",
     sortDir: "desc",
@@ -135,10 +193,10 @@ export function parseSearchQuery(query: Record<string, unknown>): SearchParams {
   }
 
   // Step 3b: dept_id is an alias for program_id (a department program). Both given and different is ambiguous.
-  params.labId = emptyToUndef(q.lab_id);
-  params.courseId = emptyToUndef(q.course_id);
-  const program = emptyToUndef(q.program_id);
-  const dept = emptyToUndef(q.dept_id);
+  params.labId = unitIdParam("lab_id", emptyToUndef(q.lab_id));
+  params.courseId = unitIdParam("course_id", emptyToUndef(q.course_id));
+  const program = unitIdParam("program_id", emptyToUndef(q.program_id));
+  const dept = unitIdParam("dept_id", emptyToUndef(q.dept_id));
   if (program && dept && program !== dept) {
     throw new AppError(400, "validation_error", "program_id and dept_id are aliases and must match if both are given", [
       { field: "dept_id", message: "conflicts with program_id" },
@@ -202,22 +260,22 @@ export const manuscriptSchema = z.object({
   keywords: stringList,
   year: optional(z.number().int().min(1900).max(2100)),
   publisher: optional(z.string().trim().min(1).max(300)), // only for published manuscripts
-});
+}).strict();
 
 export const videoSchema = z.object({
   video_url: httpUrl,
   thumbnail_url: optional(httpUrl),
-  duration_seconds: optional(z.number().int().min(0)),
+  duration_seconds: optional(z.number().int().min(0).max(2_147_483_647)),
   description: z.string().max(10000).default(""),
-});
+}).strict();
 
 export const repositorySchema = z.object({
   repo_url: httpUrl,
   target_branch: optional(z.string().trim().min(1).max(200)),
   primary_tech_stack: optional(z.string().trim().min(1).max(200)),
-  total_commit_count: optional(z.number().int().min(0)),
+  total_commit_count: optional(z.number().int().min(0).max(2_147_483_647)),
   latest_commit_at: optional(z.iso.datetime({ offset: true })),
-});
+}).strict();
 
 export const artifactSchemas = {
   manuscripts: manuscriptSchema,

@@ -245,10 +245,11 @@ describe("membership changes (Z4)", () => {
 // ---------------------------------------------------------------------------
 describe("member e-mail privacy (V6, CWE-359)", () => {
   it("shows e-mail and user_id only to members and admin; others see name and role", async () => {
-    const forAlice = (await alice.get(base(pid))).body.members[0];
-    expect(forAlice.email).toBe("alice@x.edu");
-    expect(forAlice.user_id).toBe("alice");
-    expect((await root.get(base(pid))).body.members[0].email).toBe("alice@x.edu");
+    const forAlice: { email?: string; user_id?: string }[] = (await alice.get(base(pid))).body.members;
+    expect(forAlice.map((m) => m.email)).toContain("alice@x.edu");
+    expect(forAlice.some((m) => m.user_id === "alice")).toBe(true);
+    const forAdmin: { email?: string }[] = (await root.get(base(pid))).body.members;
+    expect(forAdmin.map((m) => m.email)).toContain("alice@x.edu");
 
     for (const who of [bob, carol, erin]) {
       const res = await who.get(base(pid));

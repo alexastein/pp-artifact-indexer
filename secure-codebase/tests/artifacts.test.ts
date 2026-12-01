@@ -8,17 +8,17 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import request from "supertest";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
 import { runMigrations } from "../src/migrate.js";
 import { seed } from "../src/seed.js";
+import { asUser, buildApp, makeTestAuth } from "./auth-helpers.js";
+import type { Api } from "./auth-helpers.js";
 import { createTestSchema } from "./helpers.js";
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;
-let api: ReturnType<typeof request>;
+let api: Api; // every call is made by the user "alice" (a student) with a real signed token
 let uploadRoot: string;
 let projectId: string;
 let otherProjectId: string;
@@ -32,7 +32,8 @@ beforeAll(async () => {
   await runMigrations(pool);
   await seed(pool);
   await pool.query("DELETE FROM projects");
-  api = request(createApp(() => pool));
+  const auth = await makeTestAuth();
+  api = asUser(buildApp(pool, auth), await auth.tokenFor("alice"));
   uploadRoot = await mkdtemp(path.join(os.tmpdir(), "pp-art-uploads-"));
   process.env.FILE_STORAGE_DIR = uploadRoot;
 

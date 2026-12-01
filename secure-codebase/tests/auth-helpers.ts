@@ -7,7 +7,7 @@
 
 import { randomBytes } from "node:crypto";
 import { SignJWT, calculateJwkThumbprint, exportJWK, generateKeyPair } from "jose";
-import type { CryptoKey, KeyObject } from "node:crypto";
+import { KeyObject } from "node:crypto";
 import request from "supertest";
 import type pg from "pg";
 import { createApp } from "../src/app.js";
@@ -29,7 +29,7 @@ export async function makeTestAuth() {
     issuer: TEST_ISSUER,
     audience: TEST_AUDIENCE,
     algorithms: ["RS256"],
-    keys: [{ kid, key: publicKey, alg: "RS256" }],
+    keys: [{ kid, key: KeyObject.from(publicKey), alg: "RS256" }],
   });
 
   // Step 2: signs a token; every claim and header can be overridden to build the bad tokens.

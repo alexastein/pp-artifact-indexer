@@ -10,17 +10,17 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import request from "supertest";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
 import { runMigrations } from "../src/migrate.js";
 import { seed } from "../src/seed.js";
+import { asUser, buildApp, makeTestAuth } from "./auth-helpers.js";
+import type { Api } from "./auth-helpers.js";
 import { createTestSchema } from "./helpers.js";
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;
-let api: ReturnType<typeof request>;
+let api: Api; // every call is made by the user "alice" (a student) with a real signed token
 let storage: string;
 let projectId: string;
 let otherProjectId: string;
@@ -66,7 +66,8 @@ beforeAll(async () => {
   await runMigrations(pool);
   await seed(pool);
   await pool.query("DELETE FROM projects");
-  api = request(createApp(() => pool));
+  const auth = await makeTestAuth();
+  api = asUser(buildApp(pool, auth), await auth.tokenFor("alice"));
   storage = await mkdtemp(path.join(os.tmpdir(), "pp-files-"));
   process.env.FILE_STORAGE_DIR = storage;
 
@@ -252,7 +253,7 @@ describe("upload validation and errors", () => {
 
   it("returns 404 file_missing when the stored file vanished from disk", async () => {
     const id = await newManuscript("Vanished");
-    await upload(id, "some bytes", "v.pdf");
+    await upload(id, "%PDF-1.4 some bytes", "v.pdf");
     const dir = path.join(storage, projectId, id);
     for (const f of await readdir(dir)) await rm(path.join(dir, f));
     const res = await download(`/${id}/file`);
@@ -267,26 +268,26 @@ describe("upload validation and errors", () => {
 describe("file names, replacing files and the zip edge cases", () => {
   it("replacing a file updates the record and removes the old file from disk", async () => {
     const id = await newManuscript("Replace me");
-    await upload(id, "old content", "old.pdf");
+    await upload(id, "%PDF-1.4 old content", "old.pdf");
     const before = (await filesOnDisk()).filter((f) => f.includes(id));
     expect(before).toHaveLength(1);
 
-    const res = await upload(id, "brand new content", "new.pdf");
+    const res = await upload(id, "%PDF-1.4 brand new content", "new.pdf");
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ original_file_name: "new.pdf", file_sha256: sha256(Buffer.from("brand new content")) });
+    expect(res.body).toMatchObject({ original_file_name: "new.pdf", file_sha256: sha256(Buffer.from("%PDF-1.4 brand new content")) });
     const after = (await filesOnDisk()).filter((f) => f.includes(id));
     expect(after).toHaveLength(1);
     expect(after[0]).not.toBe(before[0]);
-    expect((await download(`/${id}/file`)).body.toString()).toBe("brand new content");
+    expect((await download(`/${id}/file`)).body.toString()).toBe("%PDF-1.4 brand new content");
   });
 
   it("strips path parts from the original name and keeps unicode names", async () => {
     const tricky = await newManuscript("Tricky name");
-    const sneaky = await upload(tricky, "x", "../../etc/evil.pdf");
+    const sneaky = await upload(tricky, "%PDF-x", "../../etc/evil.pdf");
     expect(sneaky.body.original_file_name).toBe("evil.pdf");
 
     const accented = await newManuscript("Accents");
-    const res = await upload(accented, "x", "résumé de thèse.pdf");
+    const res = await upload(accented, "%PDF-x", "résumé de thèse.pdf");
     expect(res.body.original_file_name).toBe("résumé de thèse.pdf");
     const dl = await download(`/${accented}/file`);
     expect(dl.headers["content-disposition"]).toContain(encodeURIComponent("résumé de thèse.pdf"));
@@ -303,14 +304,14 @@ describe("file names, replacing files and the zip edge cases", () => {
     const a = await newManuscript("A", pid);
     const b = await newManuscript("B", pid);
     await newManuscript("C without a file", pid);
-    await upload(a, "content A", "same.pdf", pid);
-    await upload(b, "content B", "same.pdf", pid);
+    await upload(a, "%PDF-1.4 content A", "same.pdf", pid);
+    await upload(b, "%PDF-1.4 content B", "same.pdf", pid);
 
     const res = await download("/download", pid);
     const zip = unzipSync(new Uint8Array(res.body));
     expect(Object.keys(zip).sort()).toEqual(["same (2).pdf", "same.pdf"]);
-    expect(Buffer.from(zip["same.pdf"]).toString()).toBe("content A"); // oldest manuscript keeps the plain name
-    expect(Buffer.from(zip["same (2).pdf"]).toString()).toBe("content B");
+    expect(Buffer.from(zip["same.pdf"]).toString()).toBe("%PDF-1.4 content A"); // oldest manuscript keeps the plain name
+    expect(Buffer.from(zip["same (2).pdf"]).toString()).toBe("%PDF-1.4 content B");
   });
 
   it("returns 404 no_manuscript_files for a project without any uploaded file", async () => {
@@ -331,8 +332,8 @@ describe("file names, replacing files and the zip edge cases", () => {
     ).body.id;
     const a = await newManuscript("A", pid);
     const b = await newManuscript("B", pid);
-    await upload(a, "aaa", "a.pdf", pid);
-    await upload(b, "bbb", "b.pdf", pid);
+    await upload(a, "%PDF-aaa", "a.pdf", pid);
+    await upload(b, "%PDF-bbb", "b.pdf", pid);
     expect((await filesOnDisk()).filter((f) => f.startsWith(pid))).toHaveLength(2);
 
     expect((await api.delete(url(`/${a}`, pid))).status).toBe(204);
