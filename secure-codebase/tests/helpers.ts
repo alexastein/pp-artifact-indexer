@@ -14,8 +14,9 @@ export async function createTestSchema(): Promise<{ pool: pg.Pool; drop: () => P
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
-      "DATABASE_URL is not set. Start the DB with `docker compose up -d db` and run: " +
-        "DATABASE_URL=postgres://pp_user:pp_password@localhost:5432/pp_indexer npm test",
+      "DATABASE_URL is not set. Start the DB with `docker compose -f docker-compose.yml -f docker-compose.test.yml up -d db` and run: " +
+        "DATABASE_URL=postgres://pp_user:<your POSTGRES_PASSWORD>@127.0.0.1:5432/pp_indexer npm test " +
+        "(publish the DB with docker-compose.test.yml, see README)",
     );
   }
   const schema = `test_${randomUUID().replace(/-/g, "")}`;

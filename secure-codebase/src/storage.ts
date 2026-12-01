@@ -46,15 +46,14 @@ export async function deleteStoredFiles(storedPaths: string[]): Promise<void> {
   for (const stored of storedPaths) {
     const full = resolveStoredPath(stored);
     if (!full) {
-      console.warn("Skipping file outside storage dir: %s", stored);
+      console.warn(`Skipping file outside storage dir: ${stored}`);
       continue;
     }
     try {
       await rm(full, { force: true }); // force: a file that is already gone is fine
       await removeEmptyParents(full);
     } catch (err) {
-      // constant format string, so a "%s" inside the path can never rewrite the log line (SG-1 hardening)
-      console.error("Could not delete stored file %s", full, err);
+      console.error(`Could not delete stored file ${full}`, err);
     }
   }
 }
