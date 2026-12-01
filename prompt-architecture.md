@@ -455,7 +455,7 @@ Commits after the `pa3-measured` tag (`git log pa3-measured..HEAD --oneline`), g
 | AI: | fb6a8be | Final scans in `pipeline-logs/pa3/final/` (Semgrep 0, Trivy filesystem 0, Trivy runtime image 0, 216/216 tests, Docker healthy) and this table | Record the end state after the measured run; SonarQube and the GitHub Actions run are not included (no token, no `gh` locally) |
 | AI: | aea1448, 1daace4, faec7ec | Peer repository setup and baseline, iteration 1 results with the iteration 2 prompt, iteration 2 results | Logs and scan output for the peer measured run; no code in either codebase |
 | AI: | 3264014, ec622bf | Filled the run tables and the peer fork URL in this document | Documentation only |
-| AI: | (this commit) | Filled the run metadata in this document (Claude Code versions, stop reasons, Section 5) | Documentation only |
 | HYBRID: | 80bb992, ee06eb4 | "How I used Claude" paragraph and share-link wording in this document | The wording came from my own description and was edited by Claude |
+| HYBRID: | a747a99, 3bb2cd0 | Filled the run metadata in this document (Claude Code versions, stop reasons, Section 5) and added the note for the professor | Documentation only; the content was reviewed by me. a747a99 was first committed with an `AI:` prefix and reworded to `HYBRID:` before it was pushed |
 | HYBRID: | 9f9fb68 | Filled `.ai_logs/security_remediation_journal.md` with the real file/line references and the manual test results | Evidence from my manual negative tests, written up with Claude; two differing results are flagged in the journal |
 | HUMAN: | none | No hand-made commits after the tag | [TODO: add any commit you make yourself] |
