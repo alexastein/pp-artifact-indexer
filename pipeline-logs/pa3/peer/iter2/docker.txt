@@ -1,0 +1,35 @@
+## docker compose up --build -d (temp throwaway .env; public key from mock issuer)
+ Network secure-codebase_default Created 
+ Network secure-codebase_default Created 
+ Container secure-codebase-db-1 Creating 
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-migrate-1 Creating 
+ Container secure-codebase-migrate-1 Created 
+ Container secure-codebase-app-1 Creating 
+ Container secure-codebase-app-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-migrate-1 Starting 
+ Container secure-codebase-migrate-1 Started 
+ Container secure-codebase-migrate-1 Waiting 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-migrate-1 Exited 
+ Container secure-codebase-app-1 Starting 
+ Container secure-codebase-app-1 Started 
+## health
+{"status":"ok"}
+HTTP 200
+## ps
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+secure-codebase-app-1   secure-codebase-app   "docker-entrypoint.s…"   app       13 seconds ago   Up 3 seconds (health: starting)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+secure-codebase-db-1    postgres:17           "docker-entrypoint.s…"   db        13 seconds ago   Up 12 seconds (healthy)           5432/tcp
+## no token (expect 401)
+HTTP 401
+## down
+ Volume secure-codebase_db-data Removing 
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_db-data Removed 
+ Network secure-codebase_default Removed 
