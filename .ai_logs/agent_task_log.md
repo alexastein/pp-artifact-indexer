@@ -52,3 +52,9 @@
 - Commands run: ruby YAML parse of the workflow; sed rewrite tested on a copy of lcov.info; (in functional-codebase, DATABASE_URL set) npm ci, npm run typecheck, npm run test:coverage, npm run build, docker compose config -q, docker compose down.
 - Results: workflow parses (5 jobs); typecheck OK; 75/75 tests passed; build OK; lcov.info generated; compose config valid. The GitHub Actions run itself was not executed (no push).
 - Notes: vitest had no lcov reporter, so Sonar would have found no coverage; added it. lcov paths are relative to functional-codebase/, so the sonar job prefixes SF: lines with functional-codebase/. The Trivy fs job's `npm audit` still runs at the repo root (left as-is per instructions).
+
+## 2026-12-01 - PA3 setup, baseline scan, prompt files
+- Prompt summary: set up PA3 on existing branch pa3 (pa2 tag commit 92cb333, local and GitHub tag identical), build prompt files, mock issuer venv, baseline Semgrep scan.
+- Files changed: prompt-architecture.md (hash filled), .ai_logs/pa3/{own,peer}-iter1-prompt.txt, pipeline-logs/pa3/** (baseline semgrep.json/txt, SEMGREP_COMMAND.txt), .gitignore (keys/, *.pem).
+- Commands run: git rev-parse, git ls-remote, awk prompt extraction, shasum (1cb7cb07...b596 for both), python3 -m venv + pip install cryptography in ~/cs763-mock-token-issuer (keys already present, keygen skipped), docker run semgrep/semgrep with the 6 devsecops.yml configs.
+- Test results: Semgrep baseline = 1 finding (265 rules, 38 files). functional-codebase/ untouched so typecheck/tests not re-run. Three Downloads files (cross_service_remediation_analysis.md, security_remediation_journal.md, PA3_Claude_Code_Playbook.md) could not be copied: macOS Operation not permitted.

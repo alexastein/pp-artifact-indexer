@@ -6,3 +6,5 @@ reports/
 *.log
 .scannerwork/
 .claude/settings.local.json
+keys/
+*.pem
