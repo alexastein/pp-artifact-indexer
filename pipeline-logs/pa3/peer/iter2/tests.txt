@@ -1,0 +1,31 @@
+## npm ci
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+## dev compose db up (README Test section; secrets via shell)
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+## npm test
+
+> cs763-resource-hub@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.5 /Users/lexistein/cs763-resource-hub/secure-codebase
+
+
+ Test Files  11 passed (11)
+      Tests  192 passed (192)
+   Start at  17:40:18
+   Duration  10.35s (tests 48%, setup 30%, import 18%, transform 3%)
+
+    Isolate  11 workers spawned · ~62ms startup each (spawn + environment, per file)
+             at least ~618ms faster with isolate: false — reuses workers across files instead of one per file
+
+## down
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_db-data Removed 
+ Network secure-codebase_default Removed 

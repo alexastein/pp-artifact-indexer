@@ -1,0 +1,1 @@
+docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep scan --config p/default --config p/owasp-top-ten --config p/nodejs --config p/typescript --config p/dockerfile --config p/github-actions --metrics off --json-output pipeline-logs/pa3/<DIR>/semgrep.json functional-codebase/ > pipeline-logs/pa3/<DIR>/semgrep.txt

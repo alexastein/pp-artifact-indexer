@@ -1,0 +1,24 @@
+## Step A: DB tests start-up (README 'Tests' section)
+ Network secure-codebase_default Created 
+ Container secure-codebase-db-1 Creating 
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+## npm test WITH DATABASE_URL
+
+> pp-artifact-indexer-service@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/lexistein/Desktop/CS763/pp-artifact-indexer/secure-codebase
+
+
+ Test Files  14 passed (14)
+      Tests  186 passed (186)
+   Start at  15:55:21
+   Duration  2.92s (tests 76%, import 20%, transform 4%)
+
+test-with-db rc=
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_pg_data Removed 
+ Network secure-codebase_default Removed 

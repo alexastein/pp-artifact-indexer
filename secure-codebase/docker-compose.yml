@@ -1,0 +1,56 @@
+# Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
+# Prompt Summary: "PA3 V8/C3/H3: compose file with secrets from the environment, read-only public key mount, minimal ports"
+# AI Contribution: 100% AI generated / 0% human refactored
+# Human Modifications: none yet (started from the PA2 baseline, which was also AI generated)
+# Verification: tests/hardening.test.ts (deployment files), docker compose up --build
+# Confidence: Medium
+
+# Every secret comes from the shell or from the git-ignored .env file (see .env.example).
+# "${VAR:?message}" makes compose stop with that message if the variable is missing.
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://pp_user:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/pp_indexer
+      FILE_STORAGE_DIR: /app/uploads
+      JWT_ISSUER: ${JWT_ISSUER:-http://localhost:9000}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-cs763-api}
+      JWT_ALGORITHMS: ${JWT_ALGORITHMS:-RS256}
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public.pem
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY in .env (openssl rand -base64 32)}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - manuscript_files:/app/uploads
+      # only the PUBLIC key is mounted, read-only; the private key never enters the container
+      - ${JWT_PUBLIC_KEY_FILE:?set JWT_PUBLIC_KEY_FILE in .env}:/run/secrets/jwt_public.pem:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pp_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: pp_indexer
+    # no "ports": the database is only reachable from the api container (see docker-compose.test.yml for local tests)
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pp_user -d pp_indexer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  manuscript_files:
+  pg_data:

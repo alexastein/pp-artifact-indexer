@@ -1,0 +1,43 @@
+## npm ci
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+## dev compose db up (README Test section; secrets via shell)
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+## npm test
+
+> cs763-resource-hub@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.5 /Users/lexistein/cs763-resource-hub/secure-codebase
+
+No test files found, exiting with code 1
+
+include: tests/**/*.test.ts
+exclude:  **/node_modules/**, **/.git/**
+
+
+⎯⎯⎯⎯⎯⎯⎯ Startup Error ⎯⎯⎯⎯⎯⎯⎯⎯
+TypeError: code.charCodeAt is not a function
+    at extractInlineSourceMap (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:366:57)
+    at EvaluatedModules.getModuleSourceMapById (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:355:19)
+    at getRunnerSourceMap (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:952:31)
+    at mapSourcePosition (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:991:18)
+    at wrapCallSite (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:1075:17)
+    at Function.prepareStackTrace (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vite/dist/node/module-runner.js:1102:78)
+    at prepareStackTraceCallback (node:internal/errors:144:29)
+    at parseErrorStacktrace (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vitest/dist/chunks/source-map.DdKI5IHB.js:1736:21)
+    at Object.parseErrorStacktrace (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vitest/dist/chunks/index.1TqnEahn.js:3285:11)
+    at printErrorInner (file:///Users/lexistein/cs763-resource-hub/secure-codebase/node_modules/vitest/dist/chunks/index.1TqnEahn.js:3312:25)
+
+
+
+## down
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_db-data Removed 
+ Network secure-codebase_default Removed 

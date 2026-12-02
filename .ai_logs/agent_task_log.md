@@ -59,3 +59,21 @@
 - Files changed: deleted 66 untracked " 2" duplicates (plus the `.github 2` and `src/routes 2` folders) across .ai_logs, docs, functional-codebase and pipeline-logs/pa2. No tracked file was removed (checked with git ls-files first).
 - Commands run: find ... -exec rm -rf; npm run typecheck; npm test (DATABASE_URL set, db container); npm run build; docker compose down.
 - Results: typecheck OK; 7 files / 75 tests pass in the working folder itself (previously failed because the duplicate migrations were applied); build OK. Nothing committed.
+
+## 2026-12-01 - PA3 setup, baseline scan, prompt files
+- Prompt summary: set up PA3 on existing branch pa3 (pa2 tag commit 92cb333, local and GitHub tag identical), build prompt files, mock issuer venv, baseline Semgrep scan.
+- Files changed: prompt-architecture.md (hash filled), .ai_logs/pa3/{own,peer}-iter1-prompt.txt, pipeline-logs/pa3/** (baseline semgrep.json/txt, SEMGREP_COMMAND.txt), .gitignore (keys/, *.pem).
+- Commands run: git rev-parse, git ls-remote, awk prompt extraction, shasum (1cb7cb07...b596 for both), python3 -m venv + pip install cryptography in ~/cs763-mock-token-issuer (keys already present, keygen skipped), docker run semgrep/semgrep with the 6 devsecops.yml configs.
+- Test results: Semgrep baseline = 1 finding (265 rules, 38 files). functional-codebase/ untouched so typecheck/tests not re-run. Three Downloads files (cross_service_remediation_analysis.md, security_remediation_journal.md, PA3_Claude_Code_Playbook.md) could not be copied: macOS Operation not permitted.
+
+## 2026-12-01 - PA3 iteration 2: Semgrep unsafe-formatstring in storage.ts
+- Prompt summary: triage the one Semgrep finding from iteration 1 (src/storage.ts console.error format string) and fix it; re-run definition of done.
+- Files changed: secure-codebase/src/storage.ts, secure-codebase/SECURITY_NOTES.md (Iteration 2 triage), secure-codebase/README.md (storage.ts line range 65-110).
+- Commands run: npm run typecheck, npm test, npm run build (in secure-codebase).
+- Test results: typecheck clean; 14 files, 186/186 tests pass (DB via docker-compose.test.yml with throw-away shell secrets); build clean. Full compose build + health not re-run (only log call arguments changed). Semgrep not re-run locally.
+
+## 2026-12-01 - PA3 post-measured audit and final scans
+- Prompt summary: after pa3-measured, audit secure-codebase against Section 2 and the 5 minimum requirements, fix gaps with tests, verify the README JWT / Authorization Reference, record final scans.
+- Files changed: secure-codebase/README.md (params.ts range), secure-codebase/tests/readme-reference.test.ts (new), pipeline-logs/pa3/final/**.
+- Commands run: typecheck, build, npm test with DB, docker compose up --build and down, semgrep (saved command), trivy fs and image via docker.
+- Test results: 15 files, 216/216 tests pass; Semgrep 0 findings; Trivy fs 0 and image 0 (HIGH/CRITICAL). Sonar and the GitHub Actions run were not available here.

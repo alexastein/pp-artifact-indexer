@@ -1,0 +1,45 @@
+## npm ci
+
+52 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+## typecheck
+
+> pp-artifact-indexer-service@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck rc=0
+## npm test (no DATABASE_URL)
+       |         ^
+     48|   await rm(dir, { recursive: true, force: true });
+     49|   delete process.env.FILE_STORAGE_DIR;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/20]⎯
+
+
+ Test Files  10 failed | 4 passed (14)
+      Tests  27 passed | 159 skipped (186)
+   Start at  16:37:08
+   Duration  1.33s (import 62%, transform 30%, tests 7%, worker 1%)
+
+## DB up (README Tests section)
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+## npm test WITH DATABASE_URL
+
+> pp-artifact-indexer-service@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/lexistein/Desktop/CS763/pp-artifact-indexer/secure-codebase
+
+
+ Test Files  14 passed (14)
+      Tests  186 passed (186)
+   Start at  16:37:14
+   Duration  4.76s (tests 87%, import 11%, transform 2%)
+
+ Volume secure-codebase_pg_data Removed 
+ Network secure-codebase_default Removed 

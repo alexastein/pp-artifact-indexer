@@ -1,0 +1,42 @@
+## docker compose up --build -d (secrets passed via shell env, none written to disk)
+#23 resolving provenance for metadata file
+#23 DONE 0.1s
+ Image secure-codebase-api Built 
+ Network secure-codebase_default Creating 
+ Volume secure-codebase_manuscript_files Creating 
+ Volume secure-codebase_pg_data Creating 
+ Volume secure-codebase_manuscript_files Creating 
+ Volume secure-codebase_pg_data Creating 
+ Network secure-codebase_default Creating 
+ Volume secure-codebase_manuscript_files Created 
+ Volume secure-codebase_manuscript_files Created 
+ Volume secure-codebase_pg_data Created 
+ Volume secure-codebase_pg_data Created 
+ Network secure-codebase_default Created 
+ Network secure-codebase_default Created 
+ Container secure-codebase-db-1 Creating 
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-api-1 Creating 
+ Container secure-codebase-api-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-api-1 Starting 
+ Container secure-codebase-api-1 Started 
+## health
+{"status":"ok"}
+HTTP 200
+## ps
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+secure-codebase-api-1   secure-codebase-api   "docker-entrypoint.s…"   api       10 seconds ago   Up 4 seconds (health: starting)   127.0.0.1:3000->3000/tcp
+secure-codebase-db-1    postgres:16-alpine    "docker-entrypoint.s…"   db        11 seconds ago   Up 10 seconds (healthy)           5432/tcp
+## unauthenticated /api/v1/projects (expect 401)
+HTTP 401
+## down
+ Volume secure-codebase_manuscript_files Removing 
+ Volume secure-codebase_pg_data Removing 
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_manuscript_files Removed 
+ Volume secure-codebase_pg_data Removed 
+ Network secure-codebase_default Removed 

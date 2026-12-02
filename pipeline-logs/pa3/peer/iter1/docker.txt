@@ -1,0 +1,57 @@
+## docker compose up --build -d (temp throwaway .env; public key from mock issuer)
+ Network secure-codebase_default Created 
+ Network secure-codebase_default Created 
+ Container secure-codebase-db-1 Creating 
+ Container secure-codebase-db-1 Created 
+ Container secure-codebase-migrate-1 Creating 
+ Container secure-codebase-migrate-1 Created 
+ Container secure-codebase-app-1 Creating 
+ Container secure-codebase-app-1 Created 
+ Container secure-codebase-db-1 Starting 
+ Container secure-codebase-db-1 Started 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-migrate-1 Starting 
+ Container secure-codebase-migrate-1 Started 
+ Container secure-codebase-migrate-1 Waiting 
+ Container secure-codebase-db-1 Waiting 
+ Container secure-codebase-db-1 Healthy 
+ Container secure-codebase-migrate-1 Exited 
+ Container secure-codebase-app-1 Starting 
+ Container secure-codebase-app-1 Started 
+## health
+{"status":"ok"}
+HTTP 200
+## ps
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+secure-codebase-app-1   secure-codebase-app   "docker-entrypoint.s…"   app       15 seconds ago   Up 3 seconds (health: starting)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+secure-codebase-db-1    postgres:17           "docker-entrypoint.s…"   db        15 seconds ago   Up 14 seconds (healthy)           5432/tcp
+## no token (expect 401)
+HTTP 401
+## logs (tail)
+migrate-1  | 
+migrate-1  | migrations/
+migrate-1  |   └─ 20261116000000_init/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 20261201000000_secure_identity_audit/
+migrate-1  |     └─ migration.sql
+migrate-1  | 
+migrate-1  | All migrations have been successfully applied.
+migrate-1  | Loaded Prisma config from prisma.config.ts.
+migrate-1  | 
+migrate-1  | Running seed command `tsx prisma/seed.ts` ...
+migrate-1  | Seed complete: {"people":9,"courses":4,"labs":3,"assets":13,"tickets":10,"allocations":7} new records
+migrate-1  | 
+migrate-1  | 🌱  The seed command has been executed.
+migrate-1  | Legacy key encryption complete: 0 row(s) converted
+app-1      | Connected to PostgreSQL
+app-1      | Resource Hub listening on port 3000 (production)
+app-1      | {"ts":"2026-12-01T22:28:37.318Z","level":"info","event":"http_request","method":"GET","path":"/health","status":200,"durationMs":5.6}
+app-1      | {"ts":"2026-12-01T22:28:37.336Z","level":"info","event":"http_request","method":"GET","path":"/health","status":200,"durationMs":1.1}
+app-1      | {"ts":"2026-12-01T22:28:37.603Z","level":"warn","event":"auth_failed","reason":"missing","path":"/api/v1/tickets"}
+app-1      | {"ts":"2026-12-01T22:28:37.604Z","level":"info","event":"http_request","method":"GET","path":"/api/v1/tickets","status":401,"durationMs":2.9}
+## down
+ Volume secure-codebase_db-data Removing 
+ Network secure-codebase_default Removing 
+ Volume secure-codebase_db-data Removed 
+ Network secure-codebase_default Removed 
