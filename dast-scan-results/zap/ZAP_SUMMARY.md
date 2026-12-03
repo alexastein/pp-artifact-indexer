@@ -3,14 +3,14 @@
 Run 2026-12-03 on branch `pa4` with ZAP 2.17.1 (`ghcr.io/zaproxy/zaproxy:stable`), `zap-baseline.py` (spider + passive rules,
 no attack traffic). ZAP reached the apps through `host.docker.internal` (naive port 3001, secure port 3000).
 
-## Headline
+## Headline (first pass: base URL)
 
 **No HIGH or MEDIUM alerts on either target, so there is no HIGH/MEDIUM win to claim.** The one difference above
 Informational is a Low alert on naive that does not appear on secure: the `X-Powered-By: Express` header.
 
-**These scans do not test the API.** Every scan requested only `/`, `/robots.txt` and `/sitemap.xml`; all answers were
-4xx and no `/api/v1` endpoint was reached. A clean result here says nothing about authentication, authorization,
-injection or file handling.
+**The first-pass scans do not reach the API.** Each requested only `/`, `/robots.txt` and `/sitemap.xml` (a JSON API
+has no links for the spider to follow), and all answers were 4xx. The **API-targeted pass** below covers live API
+responses.
 
 ## Alerts
 
@@ -39,6 +39,51 @@ All three have ZAP confidence "Medium".
 | secure `baseline-authed` | same | 404 | yes | `secure/baseline-authed.requests.tsv` |
 
 The change from 401 to 404 shows that the replacer rule applied and alice's token was accepted.
+
+## API-targeted pass (`baseline-api.*`)
+
+A second `zap-baseline.py` run per target, with a `--hook` (`zap_started`) that makes ZAP request these URLs so its
+passive rules see live responses. `{seed}` is seed project 1 (ids in `ENVIRONMENT_FACTS.md`). The secure run adds
+alice's valid token through the same replacer rule as `baseline-authed`.
+
+- `GET /api/v1/projects`
+- `GET /api/v1/projects/{seed}`
+- `GET /api/v1/projects/{seed}/artifacts`
+- `GET /api/v1/projects/{seed}/artifacts/manuscripts` (the seed project has no manuscripts, so the list is empty)
+
+All four answered **200** on both targets (`*/baseline-api.requests.tsv`). The spider's usual 404 paths were also
+requested.
+
+| alert | risk | CWE | naive (API pass) | secure (API pass, alice token) |
+| :-- | :-- | :-- | --: | --: |
+| Cross-Origin-Resource-Policy Header Missing or Invalid [90004] | Low | CWE-693 | 4 | 0 |
+| Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s) [10037] | Low | CWE-497 | 4 | 0 |
+| X-Content-Type-Options Header Missing [10021] | Low | CWE-693 | 4 | 0 |
+| Storable and Cacheable Content [10049] | Informational | CWE-524 | 5 | 0 |
+| Non-Storable Content [10049] | Informational | CWE-524 | 0 | 1 |
+
+All have ZAP confidence "Medium".
+
+**Reading it**
+
+- **Still no HIGH or MEDIUM alerts on either target.**
+- **Three Low alerts on naive are gone on secure.** The secure app disables `X-Powered-By`
+  (`secure-codebase/src/app.ts:50`) and `helmet()` (`app.ts:60`) sets `X-Content-Type-Options` and
+  `Cross-Origin-Resource-Policy` on live API responses.
+- **Do not count the rule 10049 rows as a fix:** ZAP's evidence for "non-storable" on secure is the `Authorization`
+  request header.
+- **ZAP's passive rules do not test authorization.** A 200 here says nothing about whether bob can reach alice's
+  project; that is the job of the custom fuzzer (`dast/pa4-dast-fuzzer.ts`, results in `dast-evidence/`).
+
+To repeat it, put the four URLs (with `host.docker.internal`) in `$WRK/urls.txt`, add this as `$WRK/hook.py`, and add
+`--hook=/zap/wrk/hook.py` with `-J baseline-api.json -r baseline-api.html -w baseline-api.md` to the commands below
+(use the replacer options for secure):
+
+```python
+def zap_started(zap, target):
+    for url in open('/zap/wrk/urls.txt').read().split():
+        zap.core.access_url(url, followredirects=False)
+```
 
 ## Not run
 
