@@ -1,0 +1,21 @@
+attack: A-TAMPER (req(1))
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:16.358Z id 4a5518
+expected: BLOCKED (401)
+observed: 401
+verdict: BLOCKED
+note: -
+
+--- attack ---
+REQUEST  GET http://localhost:3000/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 401 (1 ms, 77 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 77
+  x-content-type-options: nosniff
+  www-authenticate: Bearer error="invalid_token"
+  x-request-id: 549773bf-178a-4195-818c-4e4f609ef9d1
+  ratelimit: limit=600, remaining=590, reset=60
+  ratelimit-policy: 600;w=60
+  body: {"error":{"code":"unauthorized","message":"Invalid or missing bearer token"}}

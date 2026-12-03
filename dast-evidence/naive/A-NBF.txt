@@ -1,0 +1,17 @@
+attack: A-NBF (req(2))
+target: naive http://localhost:3001
+run: 2026-12-03T19:33:05.945Z id 4a5518
+expected: EXPLOITED
+observed: 200
+verdict: EXPLOITED
+note: returned 1 item(s) of 1
+
+--- attack ---
+REQUEST  GET http://localhost:3001/api/v1/projects
+  Authorization: Bearer eyJhbG...XNYbFQ
+  body: (none)
+RESPONSE 200 (10 ms, 406 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 406
+  x-powered-by: Express
+  body: {"items":[{"id":"e42d1eef-1d49-4968-a9a9-8dfa2a644559","title":"AI-Agent Secure Pipeline Study","description":"Measures how secure-by-design prompting changes vulnerabilities in agent-generated services.","created_at":"2026-12-03T15:34:07.442Z","updated_at":"2026-12-03T15:34:07.442Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0}}],"page":1,"page_size":20,"total":1}

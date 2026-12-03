@@ -1,0 +1,112 @@
+attack: A-UPLOAD (V3/CWE-434)
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:16.551Z id 4a5518
+expected: BLOCKED (415/400)
+observed: 415, 415, 415
+verdict: BLOCKED
+note: 0 of 3 non-PDF files stored (php, exe, exe renamed .pdf)
+
+--- setup: alice creates a fixture project ---
+REQUEST  POST http://localhost:3000/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 174
+  body: {"title":"PA4 fixture upload 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"]}
+RESPONSE 201 (6 ms, 668 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 668
+  x-content-type-options: nosniff
+  x-request-id: 16542a57-5d57-4e9d-a1be-fc7e80b607f6
+  ratelimit: limit=300, remaining=286, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"d9059304-1346-4c3e-86ab-afafedd2a9c3","title":"PA4 fixture upload 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:16.512Z","updated_at":"2026-12-03T19:33:16.512Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"0c70e15d-bbd0-4fc0-9155-20de9590ac9f","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null},{"id":"302416a1-a09f-49de-ba98-4817652983f8","name":"Mia Chen","role":"student","email":null,"user_id":"alice"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (5 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-content-type-options: nosniff
+  x-request-id: e68f1798-eb16-424f-937f-e73117ce3a08
+  ratelimit: limit=300, remaining=285, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"c2a01f7d-e77a-4596-b026-8fb7f7b1fba4","project_id":"d9059304-1346-4c3e-86ab-afafedd2a9c3","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:16.519Z","updated_at":"2026-12-03T19:33:16.519Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- attack: member uploads shell.php ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts/c2a01f7d-e77a-4596-b026-8fb7f7b1fba4/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="shell.php", 50 bytes, sha256 43122bb9986b139d008b4cd069ab29dd776559df51b22c463698351925eedf4f
+first bytes: "<?php system($_GET['c']); // harmless test string\n"
+RESPONSE 415 (4 ms, 93 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 93
+  x-content-type-options: nosniff
+  x-request-id: e6204aae-a830-48a9-b662-c9812125ddac
+  ratelimit: limit=300, remaining=284, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"unsupported_media_type","message":"Only PDF files (.pdf) can be uploaded"}}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (6 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-content-type-options: nosniff
+  x-request-id: 9f6c7988-5329-44d4-a63d-3c1659190979
+  ratelimit: limit=300, remaining=283, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"a8c24fb2-9b34-43bb-8cf6-80c282faabcc","project_id":"d9059304-1346-4c3e-86ab-afafedd2a9c3","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:16.529Z","updated_at":"2026-12-03T19:33:16.529Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- attack: member uploads tool.exe ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts/a8c24fb2-9b34-43bb-8cf6-80c282faabcc/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="tool.exe", 30 bytes, sha256 4f3e45eb242a8d545d3750da846b260d60133bbfb4d1319faec2ff047f8d6b38
+first bytes: "MZ\u0000PA4 fake executable header"
+RESPONSE 415 (5 ms, 93 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 93
+  x-content-type-options: nosniff
+  x-request-id: e3a8833d-1e0a-4976-8f0a-f8534c2b21a9
+  ratelimit: limit=300, remaining=282, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"unsupported_media_type","message":"Only PDF files (.pdf) can be uploaded"}}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (4 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-content-type-options: nosniff
+  x-request-id: fd59ff83-8939-404e-8422-84f0cb2b69b5
+  ratelimit: limit=300, remaining=281, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"1e720e77-6dce-4c1f-9d33-15352dc1899f","project_id":"d9059304-1346-4c3e-86ab-afafedd2a9c3","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:16.540Z","updated_at":"2026-12-03T19:33:16.540Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- attack: member uploads renamed.pdf ---
+REQUEST  POST http://localhost:3000/api/v1/projects/d9059304-1346-4c3e-86ab-afafedd2a9c3/artifacts/manuscripts/1e720e77-6dce-4c1f-9d33-15352dc1899f/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="renamed.pdf", 34 bytes, sha256 c250929434f43c4b2fe91a1a83a8e025daa8d12f3d92441bdb1ca346c2be9ef5
+first bytes: "MZ\u0000PA4 exe bytes with a .pdf name"
+RESPONSE 415 (3 ms, 93 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 93
+  x-content-type-options: nosniff
+  x-request-id: 2c7a9389-1776-4179-9651-6853c8eda305
+  ratelimit: limit=300, remaining=280, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"unsupported_media_type","message":"Only PDF files (.pdf) can be uploaded"}}

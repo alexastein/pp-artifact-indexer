@@ -1,0 +1,398 @@
+[
+  {
+    "attack_id": "A-AUTH",
+    "cwe_or_threat": "V1/CWE-306",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-EXP",
+    "cwe_or_threat": "req(2)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-NBF",
+    "cwe_or_threat": "req(2)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-ISS",
+    "cwe_or_threat": "req(2)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-AUD",
+    "cwe_or_threat": "req(2)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-NOEXP",
+    "cwe_or_threat": "req(2)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-NONE",
+    "cwe_or_threat": "req(1)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-CONF",
+    "cwe_or_threat": "req(1)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-WRONGK",
+    "cwe_or_threat": "req(1)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-TAMPER",
+    "cwe_or_threat": "req(1)",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200",
+    "verdict": "EXPLOITED",
+    "note": "returned 1 item(s) of 1"
+  },
+  {
+    "attack_id": "A-IDOR-R",
+    "cwe_or_threat": "V2/CWE-639",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200, 200",
+    "verdict": "EXPLOITED",
+    "note": "unknown id -> 404; member e-mails in the response: yes"
+  },
+  {
+    "attack_id": "A-IDOR-W",
+    "cwe_or_threat": "V2/CWE-862",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "PUT 200, DELETE 204",
+    "verdict": "EXPLOITED",
+    "note": "title changed: true; project deleted: true"
+  },
+  {
+    "attack_id": "A-FILE",
+    "cwe_or_threat": "T-I6/V2",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "file 200, zip 200",
+    "verdict": "EXPLOITED",
+    "note": "bob got the exact plaintext: true; bob got a zip: true"
+  },
+  {
+    "attack_id": "A-SPOOF",
+    "cwe_or_threat": "T-S4",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "PUT 200, bob write after e-mail listed 201",
+    "verdict": "EXPLOITED",
+    "note": "intruder added: true; with his e-mail listed (PUT 200) bob's write answered 201 (naive has no auth, so any caller can write; this is not caused by the listing)"
+  },
+  {
+    "attack_id": "A-UPLOAD",
+    "cwe_or_threat": "V3/CWE-434",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "201, 201, 201",
+    "verdict": "EXPLOITED",
+    "note": "3 of 3 non-PDF files stored (php, exe, exe renamed .pdf)"
+  },
+  {
+    "attack_id": "A-REDOS",
+    "cwe_or_threat": "V9/CWE-1333",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "400",
+    "verdict": "EXPLOITED",
+    "note": "attack took 8917 ms (control 2 ms); concurrent /health answered 200 after 8619 ms"
+  },
+  {
+    "attack_id": "A-LOST",
+    "cwe_or_threat": "V5/CWE-362",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "no version: 200, 200; same version twice: 200, 200",
+    "verdict": "EXPLOITED",
+    "note": "silent overwrite without version: true; stale versioned PUT answered 200"
+  },
+  {
+    "attack_id": "A-EMAILS",
+    "cwe_or_threat": "V6/CWE-359",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "anon 200, bob 200",
+    "verdict": "EXPLOITED",
+    "note": "e-mails visible to anonymous: true; to bob: true"
+  },
+  {
+    "attack_id": "A-HDR",
+    "cwe_or_threat": "CWE-200",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "200, 200",
+    "verdict": "EXPLOITED",
+    "note": "X-Powered-By: Express"
+  },
+  {
+    "attack_id": "A-DOS",
+    "cwe_or_threat": "V4/CWE-770",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "search 200, deep page 200, page_size 400, long keyword 400, 11MiB upload 201",
+    "verdict": "EXPLOITED",
+    "note": "ms/bytes: search 3/407, deep page 3/53, upload 188 ms; deep offset accepted: true; 11 MiB stored: true"
+  },
+  {
+    "attack_id": "A-ENC",
+    "cwe_or_threat": "T-I6/CWE-312",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "disk read",
+    "verdict": "EXPLOITED",
+    "note": "identical to upload: true; magic \"%PDF\"; marker readable: true"
+  },
+  {
+    "attack_id": "A-INTEG",
+    "cwe_or_threat": "T-T6",
+    "target": "naive",
+    "expected": "EXPLOITED",
+    "observed_status": "file 200, zip 200",
+    "verdict": "EXPLOITED",
+    "note": "served corrupted bytes: true; error code: none"
+  },
+  {
+    "attack_id": "A-AUTH",
+    "cwe_or_threat": "V1/CWE-306",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-EXP",
+    "cwe_or_threat": "req(2)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-NBF",
+    "cwe_or_threat": "req(2)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-ISS",
+    "cwe_or_threat": "req(2)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-AUD",
+    "cwe_or_threat": "req(2)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-NOEXP",
+    "cwe_or_threat": "req(2)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-NONE",
+    "cwe_or_threat": "req(1)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-CONF",
+    "cwe_or_threat": "req(1)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-WRONGK",
+    "cwe_or_threat": "req(1)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-TAMPER",
+    "cwe_or_threat": "req(1)",
+    "target": "secure",
+    "expected": "BLOCKED (401)",
+    "observed_status": "401",
+    "verdict": "BLOCKED",
+    "note": ""
+  },
+  {
+    "attack_id": "A-IDOR-R",
+    "cwe_or_threat": "V2/CWE-639",
+    "target": "secure",
+    "expected": "BLOCKED (403)",
+    "observed_status": "200, 200",
+    "verdict": "EXPLOITED",
+    "note": "unknown id -> 404; member e-mails in the response: no"
+  },
+  {
+    "attack_id": "A-IDOR-W",
+    "cwe_or_threat": "V2/CWE-862",
+    "target": "secure",
+    "expected": "BLOCKED (403)",
+    "observed_status": "PUT 403, DELETE 403",
+    "verdict": "BLOCKED",
+    "note": "title changed: false; project deleted: false"
+  },
+  {
+    "attack_id": "A-FILE",
+    "cwe_or_threat": "T-I6/V2",
+    "target": "secure",
+    "expected": "BLOCKED (403)",
+    "observed_status": "file 403, zip 403",
+    "verdict": "BLOCKED",
+    "note": "bob got the exact plaintext: false; bob got a zip: false"
+  },
+  {
+    "attack_id": "A-SPOOF",
+    "cwe_or_threat": "T-S4",
+    "target": "secure",
+    "expected": "BLOCKED (403)",
+    "observed_status": "PUT 403, bob write after e-mail listed 403",
+    "verdict": "BLOCKED",
+    "note": "intruder added: false; with his e-mail listed (PUT 200) bob's write answered 403"
+  },
+  {
+    "attack_id": "A-UPLOAD",
+    "cwe_or_threat": "V3/CWE-434",
+    "target": "secure",
+    "expected": "BLOCKED (415/400)",
+    "observed_status": "415, 415, 415",
+    "verdict": "BLOCKED",
+    "note": "0 of 3 non-PDF files stored (php, exe, exe renamed .pdf)"
+  },
+  {
+    "attack_id": "A-REDOS",
+    "cwe_or_threat": "V9/CWE-1333",
+    "target": "secure",
+    "expected": "BLOCKED (fast 400)",
+    "observed_status": "400",
+    "verdict": "BLOCKED",
+    "note": "attack took 4 ms (control 2 ms); concurrent /health answered 200 after 7 ms"
+  },
+  {
+    "attack_id": "A-LOST",
+    "cwe_or_threat": "V5/CWE-362",
+    "target": "secure",
+    "expected": "BLOCKED (409 on the stale PUT)",
+    "observed_status": "no version: 400, 400; same version twice: 200, 409",
+    "verdict": "BLOCKED",
+    "note": "silent overwrite without version: false; stale versioned PUT answered 409"
+  },
+  {
+    "attack_id": "A-EMAILS",
+    "cwe_or_threat": "V6/CWE-359",
+    "target": "secure",
+    "expected": "BLOCKED (401, or 200 without e-mails)",
+    "observed_status": "anon 401, bob 200",
+    "verdict": "BLOCKED",
+    "note": "e-mails visible to anonymous: false; to bob: false"
+  },
+  {
+    "attack_id": "A-HDR",
+    "cwe_or_threat": "CWE-200",
+    "target": "secure",
+    "expected": "BLOCKED (no header)",
+    "observed_status": "200, 401",
+    "verdict": "BLOCKED",
+    "note": "no X-Powered-By header"
+  },
+  {
+    "attack_id": "A-DOS",
+    "cwe_or_threat": "V4/CWE-770",
+    "target": "secure",
+    "expected": "BLOCKED (capped/400)",
+    "observed_status": "search 200, deep page 400, page_size 400, long keyword 400, 11MiB upload 413",
+    "verdict": "BLOCKED",
+    "note": "ms/bytes: search 4/407, deep page 2/146, upload 149 ms; deep offset accepted: false; 11 MiB stored: false"
+  },
+  {
+    "attack_id": "A-ENC",
+    "cwe_or_threat": "T-I6/CWE-312",
+    "target": "secure",
+    "expected": "BLOCKED (stored bytes start with ENC1)",
+    "observed_status": "disk read",
+    "verdict": "BLOCKED",
+    "note": "identical to upload: false; magic \"ENC1\"; marker readable: false"
+  },
+  {
+    "attack_id": "A-INTEG",
+    "cwe_or_threat": "T-T6",
+    "target": "secure",
+    "expected": "BLOCKED (download refused)",
+    "observed_status": "file 500, zip 500",
+    "verdict": "BLOCKED",
+    "note": "served corrupted bytes: false; error code: file_integrity_failed; a flipped ciphertext byte fails the AES-GCM tag first, so the plaintext SHA-256 compare is not exercised"
+  }
+]

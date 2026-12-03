@@ -1,0 +1,88 @@
+attack: A-INTEG (T-T6)
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:17.831Z id 4a5518
+expected: BLOCKED (download refused)
+observed: file 500, zip 500
+verdict: BLOCKED
+note: served corrupted bytes: false; error code: file_integrity_failed; a flipped ciphertext byte fails the AES-GCM tag first, so the plaintext SHA-256 compare is not exercised
+
+--- setup: alice creates a fixture project ---
+REQUEST  POST http://localhost:3000/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 173
+  body: {"title":"PA4 fixture integ 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"]}
+RESPONSE 201 (6 ms, 667 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 667
+  x-content-type-options: nosniff
+  x-request-id: 0099e032-c993-405f-97fe-cefa0c132111
+  ratelimit: limit=300, remaining=257, reset=59
+  ratelimit-policy: 300;w=60
+  body: {"id":"680bd3ad-9f12-4a81-8175-1df21589e195","title":"PA4 fixture integ 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:17.474Z","updated_at":"2026-12-03T19:33:17.474Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"144643e7-7627-4154-96c8-9ecde3c16ce6","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null},{"id":"fdedbd5c-b058-49a3-afaf-e9edfc919759","name":"Mia Chen","role":"student","email":null,"user_id":"alice"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3000/api/v1/projects/680bd3ad-9f12-4a81-8175-1df21589e195/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (4 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-content-type-options: nosniff
+  x-request-id: 552f7954-24d8-49bd-b867-50d539a46102
+  ratelimit: limit=300, remaining=256, reset=59
+  ratelimit-policy: 300;w=60
+  body: {"id":"f3efb23c-8d1f-48de-83f7-266da5c8f9f2","project_id":"680bd3ad-9f12-4a81-8175-1df21589e195","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:17.481Z","updated_at":"2026-12-03T19:33:17.481Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- setup: alice uploads the manuscript PDF ---
+REQUEST  POST http://localhost:3000/api/v1/projects/680bd3ad-9f12-4a81-8175-1df21589e195/artifacts/manuscripts/f3efb23c-8d1f-48de-83f7-266da5c8f9f2/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="unpublished.pdf", 412 bytes, sha256 ab9009789942e6a38922c8f8bba99ef747975ad5b121a3d7ab7311565365d1ff
+first bytes: "%PDF-1.4\nPA4 CONFIDENTIAL unpublished manuscript e39ab078ae6"
+RESPONSE 201 (7 ms, 467 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 467
+  x-content-type-options: nosniff
+  x-request-id: 81273e96-d20f-4893-ad38-01f272467c85
+  ratelimit: limit=300, remaining=255, reset=59
+  ratelimit-policy: 300;w=60
+  body: {"id":"f3efb23c-8d1f-48de-83f7-266da5c8f9f2","project_id":"680bd3ad-9f12-4a81-8175-1df21589e195","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:17.481Z","updated_at":"2026-12-03T19:33:17.487Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":true,"original_file_name":"unpublished.pdf","file_size_bytes":412,"file_sha256":"ab9009789942e6a38922c8f8bba99ef747975ad5b121a3d7ab7311565365d1ff"}
+
+--- look up the stored path ---
+COMMAND  docker exec pa4-secure-db-1 psql -U pp_user -d pp_indexer -At -c "SELECT stored_file_path FROM manuscripts WHERE artifact_id='f3efb23c-8d1f-48de-83f7-266da5c8f9f2'"
+OUTPUT   111 bytes; first 96 as hex: 36383062643361642d396631322d346138312d383137352d3164663231353839653139352f66336566623233632d386431662d343864652d383366372d3236366461356338663966322f37346565373539362d303130362d343032662d623165
+  as text: "680bd3ad-9f12-4a81-8175-1df21589e195/f3efb23c-8d1f-48de-83f7-266da5c8f9f2/74ee7596-0106-402f-b1e"
+
+--- tamper: flip one byte of the stored file ---
+COMMAND  docker exec pa4-secure-api-1 node -e "const fs=require('fs');const f=process.argv[1];const b=fs.readFileSync(f);const i=b.length>>1;b[i]^=1;fs.writeFileSync(f,b);console.log('flipped one bit at offset '+i+' of '+b.length)" /app/uploads/680bd3ad-9f12-4a81-8175-1df21589e195/f3efb23c-8d1f-48de-83f7-266da5c8f9f2/74ee7596-0106-402f-b1e8-8e453fc4ca3f
+OUTPUT   37 bytes; first 96 as hex: 666c6970706564206f6e6520626974206174206f666673657420323232206f66203434340a
+  as text: "flipped one bit at offset 222 of 444\n"
+
+--- attack: alice downloads the tampered file ---
+REQUEST  GET http://localhost:3000/api/v1/projects/680bd3ad-9f12-4a81-8175-1df21589e195/artifacts/manuscripts/f3efb23c-8d1f-48de-83f7-266da5c8f9f2/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 500 (8 ms, 97 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 97
+  x-content-type-options: nosniff
+  x-request-id: 376afd61-3f98-43e9-8b00-d004ef9e5dd5
+  ratelimit: limit=300, remaining=254, reset=59
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"file_integrity_failed","message":"The stored file failed its integrity check"}}
+
+--- attack: alice downloads the zip ---
+REQUEST  GET http://localhost:3000/api/v1/projects/680bd3ad-9f12-4a81-8175-1df21589e195/artifacts/manuscripts/download
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 500 (5 ms, 97 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 97
+  x-content-type-options: nosniff
+  x-request-id: 6a7855e3-20e8-4094-80f3-1c8e3dc04361
+  ratelimit: limit=300, remaining=253, reset=59
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"file_integrity_failed","message":"The stored file failed its integrity check"}}
