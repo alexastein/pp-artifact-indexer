@@ -8,3 +8,10 @@ reports/
 .claude/settings.local.json
 keys/
 *.pem
+
+# PA4 DAST: local secrets, env files and attack tokens (never commit)
+dast/.env*
+dast/*.secret
+dast/tokens/
+*.pem
+keys/

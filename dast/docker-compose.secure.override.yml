@@ -1,0 +1,18 @@
+# Tool: Claude Code (claude-sonnet-5-5), autonomous developer agent
+# Prompt Summary: "PA4: override so the naive and secure stacks can run side by side as DAST targets"
+# AI Contribution: 100% AI generated / 0% human refactored
+# Human Modifications: none yet
+# Verification: docker compose up + health checks recorded in ENVIRONMENT_FACTS.md (no automated test)
+# Language/Stack: YAML / Docker Compose
+# Confidence: Medium
+
+# Step 1: the app keeps host port 3000; the database gets its own host port for evidence queries.
+# Step 2: secrets and the read-only public key mount come from dast/.env.secure (git-ignored)
+# through the variables the committed compose file already uses.
+services:
+  api:
+    ports: !override
+      - "127.0.0.1:3000:3000"
+  db:
+    ports: !override
+      - "127.0.0.1:5434:5432"

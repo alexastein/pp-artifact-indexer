@@ -77,3 +77,11 @@
 - Files changed: secure-codebase/README.md (params.ts range), secure-codebase/tests/readme-reference.test.ts (new), pipeline-logs/pa3/final/**.
 - Commands run: typecheck, build, npm test with DB, docker compose up --build and down, semgrep (saved command), trivy fs and image via docker.
 - Test results: 15 files, 216/216 tests pass; Semgrep 0 findings; Trivy fs 0 and image 0 (HIGH/CRITICAL). Sonar and the GitHub Actions run were not available here.
+
+## 2026-12-03 - PA4 setup: dual-stack DAST targets and token set
+
+- **Prompt summary:** Create branch pa4 from tag pa3, create DAST folders, run the naive and secure stacks side by side, seed them, mint valid and negative tokens, record environment facts, commit.
+- **Files changed:** `.gitignore`; `dast/docker-compose.naive.override.yml`, `dast/docker-compose.secure.override.yml`, `dast/mint-tokens.sh`; `ENVIRONMENT_FACTS.md`; `.gitkeep` files in `dast-scan-results/`, `dast-evidence/`, `.ai_logs/pa4/`; this log. Git-ignored, not committed: `dast/.env.naive`, `dast/.env.secure`, `dast/tokens/`.
+- **Commands run:** `git fetch --tags`, `git switch -c pa4 refs/tags/pa3`, `docker compose -p pa4-naive|pa4-secure ... up --build -d`, `... exec api node dist/cli.js seed`, `./dast/mint-tokens.sh`, `curl` health and auth checks, `npm ci`, `npm run typecheck`, `npm test`.
+- **Test results:** typecheck exit 0; 7 test files, 75 tests passed (functional-codebase, run on a clean `git archive` copy with a throwaway Postgres 16). Both health checks 200; unauthenticated `GET /api/v1/projects` naive 200, secure 401; on secure 6 accept tokens gave 200 and 14 negative tokens gave 401.
+- **Notes:** The in-place test run stalled and was stopped: files in `functional-codebase/node_modules` had been evicted to iCloud (macOS "dataless"). `git fetch --tags` refused to overwrite a local `pa2` tag that differs from origin (left as is). `docs/PA4_DAST_Run_Order_and_Prompts.md` was not found, so it was not copied or committed.
