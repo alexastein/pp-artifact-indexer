@@ -85,3 +85,34 @@
 - **Commands run:** `git fetch --tags`, `git switch -c pa4 refs/tags/pa3`, `docker compose -p pa4-naive|pa4-secure ... up --build -d`, `... exec api node dist/cli.js seed`, `./dast/mint-tokens.sh`, `curl` health and auth checks, `npm ci`, `npm run typecheck`, `npm test`.
 - **Test results:** typecheck exit 0; 7 test files, 75 tests passed (functional-codebase, run on a clean `git archive` copy with a throwaway Postgres 16). Both health checks 200; unauthenticated `GET /api/v1/projects` naive 200, secure 401; on secure 6 accept tokens gave 200 and 14 negative tokens gave 401.
 - **Notes:** The in-place test run stalled and was stopped: files in `functional-codebase/node_modules` had been evicted to iCloud (macOS "dataless"). `git fetch --tags` refused to overwrite a local `pa2` tag that differs from origin (left as is). `docs/PA4_DAST_Run_Order_and_Prompts.md` was not found, so it was not copied or committed.
+
+## 2026-12-03 - PA4 ZAP DAST scans (naive + secure)
+
+- **Prompt summary:** Run ZAP baseline against both targets (plus an authenticated run on secure and an API scan if a spec exists), write ZAP_SUMMARY.md, commit results and summary only, fix no code.
+- **Files changed:** `dast-scan-results/zap/` (3 report sets with request lists, `ZAP_SUMMARY.md`); this log.
+- **Commands run:** `./dast/mint-tokens.sh`, spec endpoint checks with `curl`, `zap-baseline.py` x3 in `ghcr.io/zaproxy/zaproxy:stable` (commands in `ZAP_SUMMARY.md`), `npm run typecheck`, `npm test`.
+- **Test results:** typecheck ok; 75 of 75 tests passed (clean copy of functional-codebase, unchanged). ZAP: 0 High, 0 Medium; naive 1 Low (X-Powered-By). Only `/`, `/robots.txt`, `/sitemap.xml` were reached; API scan skipped (no spec); Appendix B was not available.
+
+## 2026-12-03 - PA4 custom DAST fuzzer and exploit evidence
+
+- **Prompt summary:** Write a fuzzer that runs the PA3 attack matrix (HTTP and volume checks) against both stacks, save raw evidence and RESULTS.json, flag unexpected results, fix no code, commit.
+- **Files changed:** `dast/pa4-dast-fuzzer.ts`; `dast-evidence/RESULTS.json` and 22 evidence files per target; this log.
+- **Commands run:** `./dast/mint-tokens.sh`, `node --experimental-strip-types --no-warnings dast/pa4-dast-fuzzer.ts`, `tsc --noEmit` on the script, `npm run typecheck`, `npm test`.
+- **Test results:** typecheck ok; 75 of 75 tests passed (clean copy of functional-codebase, unchanged). Matrix: naive 22/22 EXPLOITED; secure 21 BLOCKED, 1 EXPLOITED by the matrix definition (A-IDOR-R: any authenticated user may read profiles and metadata, by PA3 design).
+- **Notes:** First run reported A-REDOS naive as an error: the script's /health probe reused a pooled connection; fixed and the whole matrix rerun. Destructive attacks use throwaway projects instead of seed project 1.
+
+## 2026-12-03 - PA4 exploit validation log (draft)
+
+- **Prompt summary:** Draft exploit-validation-log.md: AI usage log first page, summary table, one PoC section per attack with curl commands, observed evidence and defending file:line; commit.
+- **Files changed:** `exploit-validation-log.md`; this log.
+- **Commands run:** a generator script (copies observed blocks from `dast-evidence/`), a script that ran the log's curl commands against both stacks, evidence-line and token checks, `npm run typecheck`, `npm test`.
+- **Test results:** command status codes matched the evidence for 22 of 22 attacks on both targets; every observed line found in its evidence file; no full token in the log; typecheck ok and 75 of 75 tests passed (functional-codebase unchanged).
+- **Notes:** `docs/PA4_DAST_Run_Order_and_Prompts.md` (Appendix E) was not available; the AI usage page uses stand-in headings. Items marked [confirm] are for the student.
+
+## 2026-12-03 - PA4 pre-submission fixes and ZAP API-targeted pass
+
+- **Prompt summary:** Remove human-contribution claims the student did not perform, resolve placeholders, correct overclaims (A-IDOR-R, A-LOST, A-INTEG, A-DOS), run an API-targeted ZAP pass, commit the task log.
+- **Files changed:** `exploit-validation-log.md`; `dast-scan-results/zap/` (`baseline-api.*` per target, `ZAP_SUMMARY.md`); this log.
+- **Commands run:** log edit scripts, the log's curl commands against both stacks, `./dast/mint-tokens.sh`, `zap-baseline.py` with a URL hook on both targets, `npm run typecheck`, `npm test`.
+- **Test results:** log command status codes matched the evidence on both targets; ZAP API pass: 0 High, 0 Medium, naive 3 Low, secure 0 Low; typecheck ok and 75 of 75 tests passed (functional-codebase unchanged).
+- **Notes:** The student set the split (80% AI / 20% human), confirmed the counts and CWE numbers, and stated they checked the evidence themselves. Still open: the PA4 playbook is not in `docs/`; session exports are not yet in `.ai_logs/pa4/`.
