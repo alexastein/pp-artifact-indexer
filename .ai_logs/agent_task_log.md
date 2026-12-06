@@ -124,3 +124,11 @@
 - Commands run: extraction of the pasted text from the session transcript; comparison of its prompts and results with the transcript and dast-evidence/RESULTS.json; npm run typecheck and npm test in a clean scratchpad copy of functional-codebase/. The prompts inside the playbook were not executed.
 - Test results: typecheck ok; 75/75 tests passed.
 - Open items: the Step 1, 3 and 4 prompt text in the playbook differs from what was run; it has no Appendix A, B or E; A-EMAILS status and the ZAP limitation paragraph are out of date; .ai_logs/pa4/ is still empty.
+
+## 2026-12-05: PA4 final report
+
+- Prompt summary: draft Final-report.md (AI usage log, exec summary, methodology, findings tables, defense analysis, anomalies, appendix); then fill the analysis paragraphs and contribution fields from the user's answers (80% AI / 20% human; neutral voice).
+- Files changed: Final-report.md (new), .ai_logs/agent_task_log.md.
+- Commands run: reads of RESULTS.json, ZAP_SUMMARY.md, exploit-validation-log.md and secure-codebase/src line ranges; docker, node versions; typecheck and tests in a clean scratchpad copy of functional-codebase/.
+- Test results: typecheck ok; 75/75 tests passed (application code unchanged).
+- Open items: .ai_logs/pa4/ session exports not saved yet; Appendix E template not available; playbook prompt corrections still pending.
