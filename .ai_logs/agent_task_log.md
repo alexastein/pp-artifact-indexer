@@ -116,3 +116,11 @@
 - **Commands run:** log edit scripts, the log's curl commands against both stacks, `./dast/mint-tokens.sh`, `zap-baseline.py` with a URL hook on both targets, `npm run typecheck`, `npm test`.
 - **Test results:** log command status codes matched the evidence on both targets; ZAP API pass: 0 High, 0 Medium, naive 3 Low, secure 0 Low; typecheck ok and 75 of 75 tests passed (functional-codebase unchanged).
 - **Notes:** The student set the split (80% AI / 20% human), confirmed the counts and CWE numbers, and stated they checked the evidence themselves. Still open: the PA4 playbook is not in `docs/`; session exports are not yet in `.ai_logs/pa4/`.
+
+## 2026-12-05: PA4 playbook added to docs/
+
+- Prompt summary: save the pasted "Run Order & Prompts" playbook (v7) as markdown.
+- Files changed: docs/PA4_DAST_Run_Order_and_Prompts.md (new, verbatim from the paste), exploit-validation-log.md (template note), .ai_logs/agent_task_log.md.
+- Commands run: extraction of the pasted text from the session transcript; comparison of its prompts and results with the transcript and dast-evidence/RESULTS.json; npm run typecheck and npm test in a clean scratchpad copy of functional-codebase/. The prompts inside the playbook were not executed.
+- Test results: typecheck ok; 75/75 tests passed.
+- Open items: the Step 1, 3 and 4 prompt text in the playbook differs from what was run; it has no Appendix A, B or E; A-EMAILS status and the ZAP limitation paragraph are out of date; .ai_logs/pa4/ is still empty.
