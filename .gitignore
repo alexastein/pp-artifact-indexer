@@ -15,3 +15,4 @@ dast/*.secret
 dast/tokens/
 *.pem
 keys/
+DEMO_SCRIPT.md
