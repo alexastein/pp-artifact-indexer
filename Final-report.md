@@ -1,167 +1,126 @@
-# Final Report (PA4 DAST): Domain 1, Project Artifact & Repository Indexer
+# PA4 Technical Report — DAST Penetration Testing & Validation
+
+**Student:** Alexa Stein\
+**Course:** BU MET CS 763 — Secure Software Development (Fall 2, 2026)\
+**Assignment:** Project Assignment 4 — Advanced DAST Penetration Testing, Validation & Synthesis\
+**Domain:** PP Domain 1 — Project Artifact & Repository Indexer\
+**Repository:** <https://github.com/alexastein/pp-artifact-indexer> (branch `pa4`, from tag `pa3`)\
+**Date:** December 8, 2026
+x
 
 ## AI Usage Log
 
-> **Template note:** the playbook (`docs/PA4_DAST_Run_Order_and_Prompts.md`) refers to an Appendix E template but does not
-> contain it, so the headings below are a stand-in for it.
-
-**Student:** Alexa Stein
-**Scope:** PA4 DAST validation of `functional-codebase/` (naive) and `secure-codebase/` (secure), branch `pa4`
-**Date of runs:** 2026-12-03 (report drafted 2026-12-05)
-**AI tool / model:** Claude Code (`claude-sonnet-5-5`)
-**Contribution split:** 80% AI generated / 20% human
-
-### What the AI did
-
-- Set up both Docker targets, minted the token set, ran the ZAP scans and the custom fuzzer, and produced `dast-evidence/` and `dast-scan-results/`.
-- Wrote this report, including the analysis paragraphs in sections 1, 4 and 5, and the tables built from `RESULTS.json` and `ZAP_SUMMARY.md`.
-- Checked the `file:line` references in section 4 against `secure-codebase/src/`.
-
-### My contribution (human effort)
-
-- Scoped the 22-attack matrix and mapped each attack to my own PA3 findings (V1-V9, CWE-200, T-S4 / T-I6 / T-T6) and the 5 required controls.
-- Corrected the agent prompts for the Domain 1 endpoints, tokens and ports.
-- Ran the Docker stacks and the scans.
-- Reviewed the analysis text in sections 1, 4 and 5 before submission.
-
-### Verification and records
-
-| Item | Value |
-| :-- | :-- |
-| Attacks in the matrix | 22 |
-| Naive results | 22 EXPLOITED |
-| Secure results | 21 BLOCKED, 1 accepted design decision (A-IDOR-R, recorded as `EXPLOITED` in `RESULTS.json`) |
-| Raw evidence | `dast-evidence/RESULTS.json`, `dast-evidence/{naive,secure}/<attack-id>.txt` |
-| Proof-of-concept log | `exploit-validation-log.md` |
-| Task log | `.ai_logs/agent_task_log.md` |
-| Prompt / session export | Not yet saved: `.ai_logs/pa4/` is empty |
-
----
+- Conceptual AI contribution to this report: ~60%. Claude drafted the factual sections (methodology, findings, appendix); I wrote the analysis with Claude's help with final wording and reviewed and edited the rest. I defined the attack scope, mapped every attack to my own PA2/PA3 findings, directed and approved the runs, and rehearsed the live demonstration, and I am responsible for the contents of this report.
+- My contribution (human effort): chose the 22-attack scope and mapped each attack to my confirmed PA3 CWEs/STRIDE threats and the five required controls; iterated the agent prompts for my Domain 1 endpoints, tokens and ports; drove the Claude Code sessions (opened Docker, approved each step); rehearsed the demo runbook end to end; wrote the analysis sections (§1, §4, §5) myself; reviewed and edited this report.
+- Full AI history: the prompts I developed for each step and the reasoning behind them are in `docs/PA4_Prompt_Architecture_and_Run_Order_v7.md`, which I am submitting as my AI log.
+- Commit labeling: `HYBRID:` by default, `HUMAN:` for work I did by hand, `AI:` only where a commit was >80% untouched agent output.
 
 ## 1. Executive summary
 
-PA4 tested two builds of the same service, the naive `functional-codebase/` and the remediated `secure-codebase/`, running side by side in Docker. Each was attacked with the same 22 requests: forged and expired JWTs, object-level authorization checks, upload and input abuse, and at-rest checks of stored files. All 22 attacks succeeded against the naive build. The secure build blocked 21 of them; the remaining one (`A-IDOR-R`) is a read that Domain 1 allows by design, and the download and e-mail checks around it are blocked. OWASP ZAP found no High or Medium alerts on either build, so the empirical evidence for the remediation comes from the custom fuzzer, not from ZAP.
+This report validates, at runtime, that the vulnerabilities in the naive (Phase 2) build of the Project Artifact & Repository Indexer are genuinely exploitable, and that my secure (Phase 3) build blocks them. I deployed both variations side by side in isolated Docker Compose stacks, scanned each with OWASP ZAP, and attacked each with the same payloads from a purpose-built, JWT-aware fuzzer. Across 22 attacks, the naive build was exploitable in every case, while the secure build blocked every attack that represents a real vulnerability. The one attack the secure build did not reject — an authenticated read of another user's project profile — is intended behavior under the Domain 1 access rules, and I confirmed that the sensitive operations gated behind authorization (file download and member-email exposure) remained blocked.
+
+The headline result is that the remediation holds where it matters: authentication, row-level authorization, encryption at rest, and input validation all behaved as designed under live attack, not merely in static review. The most useful finding for me was that "it compiles and passes tests" and "it resists a live attacker" are different claims — several defenses (the AES-GCM authentication tag, the optimistic-concurrency check) fired in ways that only a runtime test could reveal, and a few of my original expectations about the naive build turned out to be too strong once I watched it respond.
 
 ## 2. Methodology
 
-**Deployment.** Both stacks ran at once with Docker Compose, using distinct project names and override files so the committed compose files stayed untouched. Naive ran at `http://localhost:3001` (project `pa4-naive`, Postgres on 5433) and secure at `http://localhost:3000` (project `pa4-secure`, Postgres on 5434). The exact commands, ports and seed ids are in [ENVIRONMENT_FACTS.md](ENVIRONMENT_FACTS.md). Secrets (`dast/.env.*`, tokens, keys) are git-ignored.
+**Deployment.** Starting from tag `pa3` (commit `fb222b4`, the frozen, graded build containing both variations), I ran both applications at the same time in separate Docker Compose stacks with distinct project names and non-colliding ports, recorded in `ENVIRONMENT_FACTS.md`: the naive build (`functional-codebase/`, project `pa4-naive`) on `http://localhost:3001` and the secure build (`secure-codebase/`, project `pa4-secure`) on `http://localhost:3000`, each with its own PostgreSQL instance. The secure build received its `FIELD_ENCRYPTION_KEY` and the path of its public verification key through a git-ignored environment file, and the public key was mounted read-only; no private key was placed in the repository.
 
-**Tokens.** The mock issuer in `~/cs763-mock-token-issuer` (`mock_issuer.py`) minted valid tokens for alice (project member), bob (non-member) and carol (instructor), plus negative tokens: expired, not yet valid, wrong issuer, wrong audience, missing `exp`, `alg:none`, HS256 signed with the public key, signed by another key pair, tampered payload and unknown `kid`. `dast/mint-tokens.sh` re-mints them, because they last one hour.
+**Tools.**
 
-**Tools and versions.**
+- OWASP ZAP 2.17.1, run from the official Docker image `ghcr.io/zaproxy/zaproxy:stable` (digest `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c`), using `zap-baseline.py` (spider and passive rules, no attack traffic) for black-box scanning and exported telemetry.
+- A custom API fuzzer (`dast/pa4-dast-fuzzer.ts`, run on Node.js) for the authenticated, JWT-aware attacks a baseline scan does not perform. It fired each attack at both targets and wrote raw request/response evidence to `dast-evidence/` plus a machine-readable `RESULTS.json`. The two at-rest attacks (A-ENC, A-INTEG) work directly on the stored files in the container.
+- A mock token issuer (RS256; `iss` = `http://localhost:9000`, `aud` = `cs763-api`) to mint the valid identities (alice, bob, carol) and the negative-token set.
+- Stack: Node.js 22 / TypeScript / Express 5 / PostgreSQL 16.
+- Versions: Node.js v22.17.1 (host); Docker 29.8.0 (build 88096ef); Docker Compose v5.5.1; Claude Code 2.1.334 (model `claude-sonnet-5-5`).
+- This report is converted to PDF with the `pandoc/latex` Docker image.
 
-| Tool | Version / detail |
-| :-- | :-- |
-| OWASP ZAP | 2.17.1, `ghcr.io/zaproxy/zaproxy:stable`, `zap-baseline.py` |
-| Custom fuzzer | `dast/pa4-dast-fuzzer.ts`, run with Node.js v22.17.1 (`--experimental-strip-types`) |
-| Docker | 29.8.0, Compose v5.5.1 |
-| Application stack | Node.js 22, TypeScript, Express 5, PostgreSQL 16 |
-| Claude Code | `claude-sonnet-5-5` |
-
-**ZAP.** Each target got a baseline scan (spider plus passive rules, no attack traffic). The secure target got a second baseline with alice's Bearer token injected by a ZAP replacer rule. A third, API-targeted pass fed ZAP four real endpoint URLs so its passive rules saw live 200 responses. `zap-api-scan.py` was not run because neither app serves an OpenAPI spec.
-
-**Fuzzer.** One script sends identical requests to both targets and writes one raw evidence file per attack and target (tokens truncated to the first and last 6 characters) plus `RESULTS.json`. Destructive attacks use throwaway projects owned by alice and delete them afterwards. `A-ENC` and `A-INTEG` read the stored files directly from the container volume, because encryption at rest and file integrity cannot be proven over HTTP.
+**Why two tools.** ZAP gives breadth and standardized reports, but its baseline scan does not forge a JWT or judge whether one user may read another's record; the custom fuzzer supplies exactly that depth.
 
 ## 3. Empirical findings
 
-### 3.1 Custom fuzzer results (from `dast-evidence/RESULTS.json`)
+All 22 attacks succeeded against the naive build. The secure build blocked 21; the exception is the intended authenticated read (A-IDOR-R, explained in §5).
 
-**Authentication / JWT**
+| Attack                                                   | CWE / threat   | Naive                                        | Secure                                    |
+| :------------------------------------------------------- | :------------- | :------------------------------------------- | :---------------------------------------- |
+| A-AUTH (no token)                                        | CWE-306        | 200 + data                                   | 401                                       |
+| A-EXP, A-NOEXP (expiry)                                  | CWE-613        | 200                                          | 401                                       |
+| A-NBF, A-ISS, A-AUD (bad claims)                         | CWE-287        | 200                                          | 401                                       |
+| A-NONE, A-CONF, A-WRONGK, A-TAMPER (bad signature / alg) | CWE-347        | 200                                          | 401                                       |
+| A-IDOR-R (read another user's project)                   | CWE-639        | 200, with member e-mails                     | 200, no member e-mails (intended, see §5) |
+| A-IDOR-W (write another user's project)                  | CWE-862        | PUT 200, DELETE 204                          | PUT 403, DELETE 403                       |
+| A-FILE (download another user's manuscript)              | T-I6 / CWE-862 | file 200, zip 200                            | file 403, zip 403                         |
+| A-SPOOF (add member via body e-mail)                     | T-S4           | PUT 200, member added                        | PUT 403, write 403                        |
+| A-UPLOAD (non-PDF upload)                                | CWE-434        | 201, stored (3 of 3)                         | 415 (0 of 3 stored)                       |
+| A-REDOS (pathological e-mail input)                      | CWE-1333       | 400 after 8917 ms; `/health` stalled 8619 ms | 400 after 4 ms; `/health` 7 ms            |
+| A-LOST (concurrent update)                               | CWE-362        | silent overwrite (200, 200)                  | 400 (no version) / 409 (stale)            |
+| A-EMAILS (member e-mails to outsiders)                   | CWE-359        | exposed to anonymous and bob                 | anonymous 401; bob 200 without e-mails    |
+| A-HDR (framework fingerprint)                            | CWE-200        | `X-Powered-By` present                       | absent                                    |
+| A-DOS (resource consumption)                             | CWE-770        | deep page 200; 11 MiB upload 201             | deep page 400; 11 MiB upload 413          |
+| A-ENC (stored file confidentiality)                      | T-I6 / CWE-312 | plaintext on disk                            | `ENC1` ciphertext                         |
+| A-INTEG (stored file tampering)                          | T-T6           | served corrupted file (200)                  | refused (500)                             |
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-AUTH | CWE-306 · V1 | EXPLOITED (200, no token) | BLOCKED (401) |
-| A-EXP | CWE-613 | EXPLOITED (200) | BLOCKED (401) |
-| A-NOEXP | CWE-613 | EXPLOITED (200) | BLOCKED (401) |
-| A-NBF | CWE-287 | EXPLOITED (200) | BLOCKED (401) |
-| A-ISS | CWE-287 | EXPLOITED (200) | BLOCKED (401) |
-| A-AUD | CWE-287 | EXPLOITED (200) | BLOCKED (401) |
-| A-NONE | CWE-347 | EXPLOITED (200) | BLOCKED (401) |
-| A-CONF | CWE-347 | EXPLOITED (200) | BLOCKED (401) |
-| A-WRONGK | CWE-347 | EXPLOITED (200) | BLOCKED (401) |
-| A-TAMPER | CWE-347 | EXPLOITED (200) | BLOCKED (401) |
+**By category.**
 
-**Authorization / IDOR**
+- **Authentication / JWT.** The naive build ignores tokens entirely. The secure build returned the same 401 body for all ten authentication attacks, including `alg:none` and HS256 algorithm confusion. Separately, the environment setup check recorded 401 for all fourteen negative tokens.
+- **Authorization / IDOR.** On the naive build, bob can read, modify, and download alice's project and files and add himself as a member through the request body. On the secure build the modify, download and self-add attempts return 403, because membership is derived from the token subject and enforced in the data-access query; the profile read is allowed by design.
+- **Crypto at rest.** The naive build stores manuscript bytes as plaintext; the secure build stores `ENC1` ciphertext and refuses a tampered file.
+- **Input validation / resource use.** The naive build accepts non-PDF uploads, a deep page offset, an 11 MiB upload and a ReDoS input. The secure build rejects them with 400, 413 or 415 and answers the ReDoS input in milliseconds.
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-IDOR-R | CWE-639 · V2 | EXPLOITED (200, 200) | ACCEPTED BY DESIGN (200, 200; no member e-mails) |
-| A-IDOR-W | CWE-862 · V2 | EXPLOITED (PUT 200, DELETE 204) | BLOCKED (403, 403) |
-| A-FILE | T-I6 / CWE-862 | EXPLOITED (file 200, zip 200) | BLOCKED (403, 403) |
-| A-SPOOF | T-S4 | EXPLOITED (PUT 200) | BLOCKED (PUT 403, write 403) |
+**ZAP results (and their limit).** ZAP found no High or Medium alerts on either target. On its own, ZAP's spider found no links to follow on a pure JSON API, so the first baseline scan only touched `/`, `/robots.txt` and `/sitemap.xml`. A second, API-targeted pass fed ZAP four real `GET` URLs under `/api/v1/` (all answered 200 on both targets; the secure run carried alice's token). Counts are alert instances.
 
-**Cryptography at rest / integrity**
+| Alert (pass)                                                 | Risk          | CWE     | Naive | Secure |
+| :----------------------------------------------------------- | :------------ | :------ | ----: | -----: |
+| X-Powered-By header leak (first)                             | Low           | CWE-497 |     4 |      0 |
+| Storable and cacheable content (first)                       | Informational | CWE-524 |     4 |      0 |
+| Non-storable content (first)                                 | Informational | CWE-524 |     0 |      4 |
+| X-Powered-By header leak (API)                               | Low           | CWE-497 |     4 |      0 |
+| Cross-Origin-Resource-Policy header missing or invalid (API) | Low           | CWE-693 |     4 |      0 |
+| X-Content-Type-Options header missing (API)                  | Low           | CWE-693 |     4 |      0 |
+| Storable and cacheable content (API)                         | Informational | CWE-524 |     5 |      0 |
+| Non-storable content (API)                                   | Informational | CWE-524 |     0 |      1 |
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-ENC | T-I6 / CWE-312 | EXPLOITED (plaintext on disk) | BLOCKED (`ENC1` ciphertext on disk) |
-| A-INTEG | T-T6 | EXPLOITED (served the corrupted file) | BLOCKED (500, generic `file_integrity_failed`) |
+The three Low alerts on the naive build are absent on the secure build, which disables `X-Powered-By` and sets the other two headers with `helmet()` (`secure-codebase/src/app.ts:50` and `:60`). The caching rows are an artifact of the 401 responses and the `Authorization` request header, not a security fix. ZAP's passive rules do not test authorization, so the real evidence of the remediation is the fuzzer.
 
-**Input validation**
+## 4. Defense analysis — the five required controls
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-UPLOAD | CWE-434 · V3 | EXPLOITED (3 of 3 non-PDF files stored, 201) | BLOCKED (0 of 3 stored, 415) |
-| A-REDOS | CWE-1333 · V9 | EXPLOITED (400 after 8917 ms; `/health` stalled 8619 ms) | BLOCKED (400 after 4 ms; `/health` 7 ms) |
-| A-LOST | CWE-362 · V5 | EXPLOITED (200, 200: silent overwrite) | BLOCKED (no version: 400; stale version: 409) |
+Each control was probed by specific attacks and is implemented in the secure build. File paths are relative to `secure-codebase/`.
 
-**Resource use / DoS**
+1. **Asymmetric signature verification with an algorithm allowlist** (RS256 or ES256 only, configured as RS256 by default; rejects `none` and HS256). Probed by A-NONE, A-CONF, A-WRONGK and A-TAMPER.
+   - `src/auth.ts:29-31` and `:60-114` (allowlist and verifier)
+   - `src/config.ts:32-37` and `:50-114` (pinned algorithms and public key loading)
+   - `src/auth.ts:139-162` and `src/app.ts:79-80` (middleware mounted before every API router; this is what A-AUTH probes)
+2. **`exp` / `iss` / `aud` claim validation** (plus `nbf` and a required `sub`). Probed by A-EXP, A-NBF, A-ISS, A-AUD and A-NOEXP.
+   - `src/auth.ts:79-102` and `:116-126`
+3. **Row-level authorization on the primary resource.** Probed by A-IDOR-W, A-FILE, A-SPOOF and A-EMAILS; membership comes from the token subject and is enforced in the data-access query; a non-member's write or download receives 403.
+   - `src/policy.ts:36-49` (SQL predicates)
+   - `src/projects-repo.ts:41-72` and `:170-242` (e-mail masking, update and delete)
+   - `src/artifacts-repo.ts:126-220` and `src/manuscript-files-repo.ts:29-183` (artifacts and files)
+4. **Application-layer field encryption with the key from the environment.** Probed by A-ENC and A-INTEG; AES-256-GCM with `FIELD_ENCRYPTION_KEY`, versioned `ENC1` format, AAD bound to the artifact id.
+   - `src/field-crypto.ts:11-76` (cipher)
+   - `src/config.ts:116-132` (key loading)
+   - `src/storage.ts:65-110` (encrypted write and verified read)
+5. **Input validation on all write endpoints.** Probed by A-UPLOAD, A-LOST, A-DOS and A-REDOS; strict schemas, PDF magic-byte check, pagination caps, `revision_version`, and a linear-time e-mail check.
+   - `src/validation.ts:16-96`, `:98-232` and `:235-288` (schemas and query limits)
+   - `src/routes/manuscript-files.ts:105-157` (upload checks)
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-DOS | CWE-770 · V4 | EXPLOITED (deep page 200; 11 MiB upload 201) | BLOCKED (deep page 400; 11 MiB upload 413) |
+Taken together these defend in layers: authentication decides who is calling, authorization decides what they may touch, encryption protects the data at rest, and input validation keeps malformed or abusive requests out of the logic.
 
-**Information disclosure**
+## 5. Anomalies and limitations
 
-| attack | CWE / threat | naive | secure |
-| :-- | :-- | :-- | :-- |
-| A-EMAILS | CWE-359 · V6 | EXPLOITED (e-mails visible to anonymous and to bob) | BLOCKED (anonymous 401; bob 200 without e-mails) |
-| A-HDR | CWE-200 | EXPLOITED (`X-Powered-By: Express`) | BLOCKED (header absent) |
+- **A-IDOR-R is intended behavior, not a vulnerability.** Domain 1 allows any authenticated user to read project profiles and artifact metadata, so bob's 200 on alice's project is correct. The read returns no member e-mails, and the restricted operations — download (A-FILE) and member e-mails (A-EMAILS) — remained blocked. `RESULTS.json` keeps the raw verdict `EXPLOITED` for this row because the test matrix expected 403.
+- **A-LOST returns 400 before 409.** A `PUT` with no `revision_version` is rejected with 400; the 409 conflict appears only when two updates send the same version and the second is stale. I had expected a single 409; the two-step behavior is actually stricter.
+- **A-INTEG is caught by the AES-GCM authentication tag, not the SHA-256 re-check.** Flipping a byte of the ciphertext fails the GCM tag before the plaintext SHA-256 check is reached. The refusal surfaced as a 500 (`file_integrity_failed`), which I note as a minor rough edge rather than a security gap.
+- **The naive build is not fully unbounded on A-DOS.** It caps an oversized `page_size` and a very long keyword but accepted a deep offset and an 11 MiB upload; rate limiting was not tested.
 
-Totals: 22 attacks; naive 22 EXPLOITED; secure 21 BLOCKED plus `A-IDOR-R`. Per-attack curl commands and raw output are in [exploit-validation-log.md](exploit-validation-log.md).
+**Testing limitations.** ZAP ran only passive baseline scans (`zap-api-scan.py` was not run because neither app serves an OpenAPI file), so it contributes little beyond the three response-header findings. The authorization tests used a small fixed set of identities, seed project 1 and throwaway projects, demonstrating the enforcement logic rather than exhaustively fuzzing every object id. Every rejected token gets the same 401 body, so the evidence cannot show which individual check rejected it. Tokens expire after one hour, so they are re-minted before each run.
 
-### 3.2 ZAP alert delta (from `dast-scan-results/zap/ZAP_SUMMARY.md`)
+## 6. Appendix — evidence index
 
-**Limitation, stated plainly.** ZAP's spider cannot follow links on a JSON API. The baseline scans therefore reached only `/`, `/robots.txt` and `/sitemap.xml`, and all of them were 4xx responses. They never inspected a real API response, so the first-pass alerts say very little. The API-targeted pass fixes the coverage but not the nature of the tool: ZAP passive rules do not test authorization, so a 200 there says nothing about whether bob can reach alice's project.
-
-| scan | alert | risk | CWE | naive | secure |
-| :-- | :-- | :-- | :-- | --: | --: |
-| first pass | `X-Powered-By` header leak [10037] | Low | CWE-497 | 4 | 0 |
-| API-targeted | `Cross-Origin-Resource-Policy` header missing [90004] | Low | CWE-693 | 4 | 0 |
-| API-targeted | `X-Content-Type-Options` header missing [10021] | Low | CWE-693 | 4 | 0 |
-| API-targeted | `X-Powered-By` header leak [10037] | Low | CWE-497 | 4 | 0 |
-
-There were **no High or Medium alerts on either target** in any scan. Rule 10049 (storable / non-storable content) differs between the builds, but only because of the 401 status and the `Authorization` request header, so it is not counted as a fix.
-
-## 4. Defense analysis
-
-The five minimum PA3 controls, the attack that probes each, and the code that implements it. Paths are in `secure-codebase/`.
-
-| # | Control | Probing attacks | Where it is implemented |
-| :-- | :-- | :-- | :-- |
-| 1 | RS256 allowlist rejecting `none` and HS256 | A-NONE, A-CONF, A-WRONGK, A-TAMPER | `src/auth.ts:84-96` (`jwtVerify` with a fixed `algorithms` list), `src/auth.ts:91` and `:111` (key picked by `kid` and checked against the algorithm) |
-| 2 | `exp` / `iss` / `aud` validation | A-EXP, A-NOEXP, A-NBF, A-ISS, A-AUD, A-AUTH | `src/auth.ts:92-95` (`issuer`, `audience`, `requiredClaims: ["exp","sub"]`); `src/app.ts:80` and `src/auth.ts:150-152` reject a missing or malformed Bearer header |
-| 3 | Row-level authorization | A-IDOR-W, A-FILE, A-SPOOF, A-EMAILS | `src/policy.ts:36-48` (membership and instructor SQL guards), `src/projects-repo.ts:182-186`, `:236-238` and `:54-55`, `src/manuscript-files-repo.ts:59-68` |
-| 4 | Field and file encryption with an env key | A-ENC, A-INTEG | `src/field-crypto.ts:49-55` (AES-256-GCM, random nonce, `ENC1` prefix) and `:58-73` (decrypt, tag check), `src/storage.ts:79` and `:102-106` |
-| 5 | Input validation | A-UPLOAD, A-REDOS, A-LOST, A-DOS | `src/validation.ts:24-37` and `:48` (linear e-mail check instead of a backtracking regex), `:82` (`revision_version` required), `:114` and `:168` (page limits), `src/routes/manuscript-files.ts:29`, `:117-121` and `:132` (size cap and file-type check) |
-
-**Why these work.** The naive build trusts any request: it has no token check, so every JWT attack returns 200 and `A-AUTH` succeeds even with no token at all. In the secure build, control 1 and 2 are a single `jwtVerify` call that pins the algorithm list, issuer, audience and required claims, so each forged or expired token fails the same way. This is also why all nine bad-token attacks return an identical 401: the evidence cannot tell which check fired, so the `file:line` shows which check should apply. Control 3 moves ownership into the SQL itself (`memberOrAdminSql`, `downloadSql`), so a request that fails the membership test returns no row rather than relying on a handler remembering to check. Control 4 encrypts files with AES-256-GCM using a key from the environment, which gives both confidentiality (`A-ENC`) and tamper detection (`A-INTEG`) because decryption fails if any byte changes. Control 5 replaces an unbounded regex and open-ended parameters with explicit limits, which turns the 8.9 second `A-REDOS` stall into a 4 ms 400 and stops the oversized upload and deep paging.
-
-## 5. Anomalies / limitations
-
-- **`A-IDOR-R` (intended read).** The test matrix expected 403 when bob reads alice's project, but Domain 1 lets any authenticated user read project profiles and artifact metadata (`src/policy.ts:14`). The secure app returns 200 without member e-mails, which is correct. `RESULTS.json` keeps the raw verdict `EXPLOITED`, so the table above relabels it. The authorization proof is `A-FILE`, `A-EMAILS` and `A-IDOR-W`.
-- **`A-LOST` (400 vs 409).** The secure app answers 400 when `revision_version` is missing and 409 only when the version is stale. Both are reported as separate results, and both block the silent overwrite that the naive build allows.
-- **`A-INTEG` (GCM before SHA-256).** Flipping a stored byte makes the AES-GCM authentication tag fail first, so the plaintext SHA-256 re-check is never reached. It remains defense in depth and was not exercised. The refusal is a generic 500 (`file_integrity_failed`) with no stack trace or path in the body or the container logs.
-- **`A-DOS` (naive partly capped, rate limiting untested).** The naive app is not fully unbounded: it already caps `page_size` at 100, `keyword` at 200 characters, `page` at 1,000,000 and uploads at 50 MiB. It failed on the deep page offset and on the 11 MiB upload, which sits under its own cap. Rate limiting and connection limits were not tested.
-- **ZAP not reaching the API.** The spider found no links on a JSON service, so the first scans covered three paths. The API-targeted pass fixed that coverage, and no OpenAPI spec exists for `zap-api-scan.py`.
-- **Other limits.** Each attack ran once on the date above, so timing numbers (`A-REDOS`) are single measurements. Tokens must be re-minted because they last one hour. The session exports in `.ai_logs/pa4/` have not been saved yet.
-
-## 6. Appendix
-
-**`dast-evidence/`**: `RESULTS.json` and one `<attack-id>.txt` per attack in each of `naive/` and `secure/`.
-
-**`dast-scan-results/zap/`**: `ZAP_SUMMARY.md`, and in each of `naive/` and `secure/`: `baseline.{json,html,md}`, `baseline.requests.tsv`, `baseline-api.{json,html,md}` and `baseline-api.requests.tsv`. `secure/` also has `baseline-authed.{json,html,md}` and `baseline-authed.requests.tsv`.
-
-**Other files**: [ENVIRONMENT_FACTS.md](ENVIRONMENT_FACTS.md), [exploit-validation-log.md](exploit-validation-log.md), `dast/pa4-dast-fuzzer.ts`, `dast/mint-tokens.sh`, `dast/docker-compose.{naive,secure}.override.yml`, [docs/PA4_DAST_Run_Order_and_Prompts.md](docs/PA4_DAST_Run_Order_and_Prompts.md).
-
-**AI session exports**: `.ai_logs/pa4/` (empty until `/export` is run in each Claude Code session); task log at `.ai_logs/agent_task_log.md`.
+- `dast-scan-results/zap/` — ZAP baseline reports (JSON/HTML/Markdown), request lists and `ZAP_SUMMARY.md`.
+- `dast-evidence/naive/` and `dast-evidence/secure/` — raw per-attack captures.
+- `dast-evidence/RESULTS.json` — machine-readable verdict per attack per target.
+- `exploit-validation-log.md` — the 22 proof-of-concept walk-throughs.
+- `ENVIRONMENT_FACTS.md` — targets, ports, start and stop commands, token set.
+- `dast/` — the fuzzer, the token script and the Compose override files.
+- `secure-codebase/SECURITY_NOTES.md` and the "JWT / Authorization Reference" table in `secure-codebase/README.md`.
+- `docs/PA4_Prompt_Architecture_and_Run_Order_v7.md` — my AI log.

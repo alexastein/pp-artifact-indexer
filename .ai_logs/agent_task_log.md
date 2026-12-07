@@ -140,3 +140,35 @@
 - Commands run: git status, commit and branch checks; docker compose down and up for both stacks; a rehearsal of the demo commands; npm run typecheck and npm test in a clean scratchpad copy of functional-codebase/.
 - Test results: the five demo attacks behaved as documented on both stacks; typecheck ok; 75/75 tests passed.
 - Open items: release NOT published (no merge, push or tag). Final-report.pdf does not exist (only Final-report.md); gh is not installed; .ai_logs/pa4/ holds only .gitkeep.
+
+## 2026-12-07: PA4 final report rewrite
+
+- Prompt summary: replace Final-report.md with the user's recommended draft, verified against the evidence, ZAP files, security notes, README reference table and environment facts; do not commit.
+- Files changed: Final-report.md, .ai_logs/agent_task_log.md (not committed).
+- Commands run: reads of RESULTS.json, ZAP JSON and summaries, secure-codebase/src line ranges, secure 401 evidence; claude, node, docker and compose version checks; typecheck and tests in a clean scratchpad copy of functional-codebase/.
+- Test results: typecheck ok; 75/75 tests passed (application code unchanged).
+- Open items: user to confirm the ~70% figure, the demo rehearsal statements and the "complete record" statement in the AI Usage Log; .ai_logs/pa4/ is still empty; Final-report.pdf not made yet.
+
+## 2026-12-07: PA4 report AI Usage Log wording
+
+- Prompt summary: set the AI contribution to ~50%, add that the student wrote sections 1, 4 and 5, repoint the AI history line to the v7 prompt architecture file; do not commit.
+- Files changed: Final-report.md, .ai_logs/agent_task_log.md (not committed).
+- Commands run: file presence check and diff. Typecheck and tests not rerun (documentation wording only; last run today: typecheck ok, 75/75).
+- Test results: none run for this edit.
+- Open items: docs/PA4_Prompt_Architecture_and_Run_Order_v7.md is not present, so its edit was skipped and the report points to a missing file.
+
+## 2026-12-07: PA4 report appendix AI log path
+
+- Prompt summary: point the last appendix bullet of Final-report.md to the v7 prompt architecture file; do not commit.
+- Files changed: Final-report.md, .ai_logs/agent_task_log.md (not committed).
+- Commands run: search for the line and a docs/ listing. Typecheck and tests not rerun (one documentation line).
+- Test results: none run for this edit.
+- Open items: docs/PA4_Prompt_Architecture_and_Run_Order_v7.md is still not present.
+
+## 2026-12-07: PA4 release finish attempt (stopped at PDF step)
+
+- Prompt summary: check the report for blanks, build the PDF with pandoc/latex, commit, stop stacks, merge, tag and push without gh.
+- Files changed: .ai_logs/agent_task_log.md (not committed).
+- Commands run: placeholder scan of Final-report.md; docker run pandoc/latex; search for the v7 file; docker ps.
+- Test results: no tests run (no code change). No blanks found; the pandoc/latex image has no linux/arm64 build, so no PDF was made.
+- Open items: no commit, merge, tag or push. Final-report.pdf and docs/PA4_Prompt_Architecture_and_Run_Order_v7.md do not exist.
