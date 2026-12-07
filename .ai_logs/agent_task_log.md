@@ -132,3 +132,11 @@
 - Commands run: reads of RESULTS.json, ZAP_SUMMARY.md, exploit-validation-log.md and secure-codebase/src line ranges; docker, node versions; typecheck and tests in a clean scratchpad copy of functional-codebase/.
 - Test results: typecheck ok; 75/75 tests passed (application code unchanged).
 - Open items: .ai_logs/pa4/ session exports not saved yet; Appendix E template not available; playbook prompt corrections still pending.
+
+## 2026-12-07: PA4 release pre-flight and demo notes
+
+- Prompt summary: pre-flight check, ignore the local demo notes, stop both stacks, publish the pa4 tagged release, write the uncommitted live-demo runbook.
+- Files changed: .gitignore, .ai_logs/agent_task_log.md; DEMO_SCRIPT.md (local only, git-ignored).
+- Commands run: git status, commit and branch checks; docker compose down and up for both stacks; a rehearsal of the demo commands; npm run typecheck and npm test in a clean scratchpad copy of functional-codebase/.
+- Test results: the five demo attacks behaved as documented on both stacks; typecheck ok; 75/75 tests passed.
+- Open items: release NOT published (no merge, push or tag). Final-report.pdf does not exist (only Final-report.md); gh is not installed; .ai_logs/pa4/ holds only .gitkeep.
