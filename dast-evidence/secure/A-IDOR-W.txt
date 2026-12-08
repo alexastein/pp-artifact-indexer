@@ -1,0 +1,76 @@
+attack: A-IDOR-W (V2/CWE-862)
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:16.436Z id 4a5518
+expected: BLOCKED (403)
+observed: PUT 403, DELETE 403
+verdict: BLOCKED
+note: title changed: false; project deleted: false
+
+--- setup: alice creates a fixture project ---
+REQUEST  POST http://localhost:3000/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 174
+  body: {"title":"PA4 fixture idor-w 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"]}
+RESPONSE 201 (11 ms, 668 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 668
+  x-content-type-options: nosniff
+  x-request-id: fd41ee16-f3ec-4cef-8a3f-98d25603f035
+  ratelimit: limit=300, remaining=299, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc","title":"PA4 fixture idor-w 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:16.406Z","updated_at":"2026-12-03T19:33:16.406Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"50a5146b-b824-49cc-8ad1-5b81511d35ae","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null},{"id":"8cf7afc0-d64a-473d-812f-37fda3055db1","name":"Mia Chen","role":"student","email":null,"user_id":"alice"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- attack: bob overwrites alice's project ---
+REQUEST  PUT http://localhost:3000/api/v1/projects/f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc
+  Authorization: Bearer eyJhbG...pYOodw
+  Content-Type: application/json
+  Content-Length: 191
+  body: {"title":"DEFACED by bob 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"],"revision_version":1}
+RESPONSE 403 (4 ms, 82 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 82
+  x-content-type-options: nosniff
+  x-request-id: 2a6cfb77-ba67-406a-bc63-06ff5869af80
+  ratelimit: limit=300, remaining=296, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"forbidden","message":"You do not have access to this resource"}}
+
+--- verify: alice reads it back ---
+REQUEST  GET http://localhost:3000/api/v1/projects/f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 200 (3 ms, 668 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 668
+  x-content-type-options: nosniff
+  x-request-id: 17408743-dc8c-4980-a085-3cdec30230b5
+  ratelimit: limit=300, remaining=298, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc","title":"PA4 fixture idor-w 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:16.406Z","updated_at":"2026-12-03T19:33:16.406Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"50a5146b-b824-49cc-8ad1-5b81511d35ae","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null},{"id":"8cf7afc0-d64a-473d-812f-37fda3055db1","name":"Mia Chen","role":"student","email":null,"user_id":"alice"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- attack: bob deletes alice's project ---
+REQUEST  DELETE http://localhost:3000/api/v1/projects/f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc
+  Authorization: Bearer eyJhbG...pYOodw
+  body: (none)
+RESPONSE 403 (5 ms, 82 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 82
+  x-content-type-options: nosniff
+  x-request-id: 08fea2a5-70f7-4952-9be2-a7173d2f5a73
+  ratelimit: limit=300, remaining=295, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"forbidden","message":"You do not have access to this resource"}}
+
+--- verify: alice reads it after the delete ---
+REQUEST  GET http://localhost:3000/api/v1/projects/f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 200 (5 ms, 668 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 668
+  x-content-type-options: nosniff
+  x-request-id: 25ca5f28-059e-4d49-a1f3-3665233e8a6e
+  ratelimit: limit=300, remaining=297, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"f4b4a8f6-4879-46aa-8de0-295f4d9cc6dc","title":"PA4 fixture idor-w 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:16.406Z","updated_at":"2026-12-03T19:33:16.406Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"50a5146b-b824-49cc-8ad1-5b81511d35ae","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null},{"id":"8cf7afc0-d64a-473d-812f-37fda3055db1","name":"Mia Chen","role":"student","email":null,"user_id":"alice"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}

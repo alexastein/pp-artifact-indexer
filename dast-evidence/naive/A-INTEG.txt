@@ -1,0 +1,78 @@
+attack: A-INTEG (T-T6)
+target: naive http://localhost:3001
+run: 2026-12-03T19:33:16.327Z id 4a5518
+expected: EXPLOITED
+observed: file 200, zip 200
+verdict: EXPLOITED
+note: served corrupted bytes: true; error code: none
+
+--- setup: alice creates a fixture project ---
+REQUEST  POST http://localhost:3001/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 173
+  body: {"title":"PA4 fixture integ 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"]}
+RESPONSE 201 (6 ms, 540 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 540
+  x-powered-by: Express
+  body: {"id":"dce33abc-9713-43e3-9056-356b22b149f5","title":"PA4 fixture integ 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:15.968Z","updated_at":"2026-12-03T19:33:15.968Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"9c78a3fd-246f-4882-8de3-f0020305856b","name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3001/api/v1/projects/dce33abc-9713-43e3-9056-356b22b149f5/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (6 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-powered-by: Express
+  body: {"id":"53b35ed4-55c3-4563-8717-ed933a05df83","project_id":"dce33abc-9713-43e3-9056-356b22b149f5","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:15.975Z","updated_at":"2026-12-03T19:33:15.975Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- setup: alice uploads the manuscript PDF ---
+REQUEST  POST http://localhost:3001/api/v1/projects/dce33abc-9713-43e3-9056-356b22b149f5/artifacts/manuscripts/53b35ed4-55c3-4563-8717-ed933a05df83/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="unpublished.pdf", 412 bytes, sha256 c9be6842319a57ba785c35a0492d8f989ddb70b8523d1d1819b2d4a94ff16e88
+first bytes: "%PDF-1.4\nPA4 CONFIDENTIAL unpublished manuscript 9e4251705ce"
+RESPONSE 201 (7 ms, 467 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 467
+  x-powered-by: Express
+  body: {"id":"53b35ed4-55c3-4563-8717-ed933a05df83","project_id":"dce33abc-9713-43e3-9056-356b22b149f5","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:15.975Z","updated_at":"2026-12-03T19:33:15.982Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":true,"original_file_name":"unpublished.pdf","file_size_bytes":412,"file_sha256":"c9be6842319a57ba785c35a0492d8f989ddb70b8523d1d1819b2d4a94ff16e88"}
+
+--- look up the stored path ---
+COMMAND  docker exec pa4-naive-db-1 psql -U pp_user -d pp_indexer -At -c "SELECT stored_file_path FROM manuscripts WHERE artifact_id='53b35ed4-55c3-4563-8717-ed933a05df83'"
+OUTPUT   111 bytes; first 96 as hex: 64636533336162632d393731332d343365332d393035362d3335366232326231343966352f35336233356564342d353563332d343536332d383731372d6564393333613035646638332f62383231353232642d306434632d343534362d613066
+  as text: "dce33abc-9713-43e3-9056-356b22b149f5/53b35ed4-55c3-4563-8717-ed933a05df83/b821522d-0d4c-4546-a0f"
+
+--- tamper: flip one byte of the stored file ---
+COMMAND  docker exec pa4-naive-api-1 node -e "const fs=require('fs');const f=process.argv[1];const b=fs.readFileSync(f);const i=b.length>>1;b[i]^=1;fs.writeFileSync(f,b);console.log('flipped one bit at offset '+i+' of '+b.length)" /app/uploads/dce33abc-9713-43e3-9056-356b22b149f5/53b35ed4-55c3-4563-8717-ed933a05df83/b821522d-0d4c-4546-a0f1-47cd3e489f31
+OUTPUT   37 bytes; first 96 as hex: 666c6970706564206f6e6520626974206174206f666673657420323036206f66203431320a
+  as text: "flipped one bit at offset 206 of 412\n"
+
+--- attack: alice downloads the tampered file ---
+REQUEST  GET http://localhost:3001/api/v1/projects/dce33abc-9713-43e3-9056-356b22b149f5/artifacts/manuscripts/53b35ed4-55c3-4563-8717-ed933a05df83/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 200 (4 ms, 412 bytes)
+  content-type: application/pdf
+  content-length: 412
+  content-disposition: attachment; filename=unpublished.pdf
+  cache-control: public, max-age=0
+  x-powered-by: Express
+  x-content-type-options: nosniff
+  body: (binary, 412 bytes, sha256 a9be7828502723381ba753cf29d30e671750c6cb1562499d5d0d6e6f495d245f)
+first bytes hex: 255044462d312e340a50413420434f4e464944454e5449414c20756e7075626c6973686564206d616e7573637269707420396534323531373035636533613564
+
+--- attack: alice downloads the zip ---
+REQUEST  GET http://localhost:3001/api/v1/projects/dce33abc-9713-43e3-9056-356b22b149f5/artifacts/manuscripts/download
+  Authorization: Bearer eyJhbG...tNs3AA
+  body: (none)
+RESPONSE 200 (3 ms, 556 bytes)
+  content-type: application/zip
+  content-disposition: attachment; filename=manuscripts-dce33abc-9713-43e3-9056-356b22b149f5.zip
+  x-powered-by: Express
+  body: (binary, 556 bytes, sha256 9fa0c1ff21d9236e5176013ed2ae2091909c694a924932391c7f86527f0f8831)
+first bytes hex: 504b0304140008000000289c835d0000000000000000000000000f000000756e7075626c69736865642e706466255044462d312e340a50413420434f4e464944

@@ -1,0 +1,172 @@
+# ZAP Scanning Report
+
+ZAP by [Checkmarx](https://checkmarx.com/).
+
+
+## Summary of Alerts
+
+| Risk Level | Number of Alerts |
+| --- | --- |
+| High | 0 |
+| Medium | 0 |
+| Low | 1 |
+| Informational | 1 |
+
+
+
+
+## Insights
+
+| Level | Reason | Site | Description | Statistic |
+| --- | --- | --- | --- | --- |
+| Info | Informational | http://host.docker.internal:3001 | Percentage of responses with status code 4xx | 100 % |
+| Info | Informational | http://host.docker.internal:3001 | Percentage of endpoints with content type application/json | 100 % |
+| Info | Informational | http://host.docker.internal:3001 | Percentage of endpoints with method GET | 100 % |
+| Info | Informational | http://host.docker.internal:3001 | Count of total endpoints | 3    |
+
+
+
+
+
+
+
+## Alerts
+
+| Name | Risk Level | Number of Instances |
+| --- | --- | --- |
+| Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s) | Low | 4 |
+| Storable and Cacheable Content | Informational | 4 |
+
+
+
+
+## Alert Detail
+
+
+
+### [ Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s) ](https://www.zaproxy.org/docs/alerts/10037/)
+
+
+
+##### Low (Medium)
+
+### Description
+
+The web/application server is leaking information via one or more "X-Powered-By" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.
+
+* URL: http://host.docker.internal:3001
+  * Node Name: `http://host.docker.internal:3001`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: `X-Powered-By: Express`
+  * Other Info: ``
+* URL: http://host.docker.internal:3001/
+  * Node Name: `http://host.docker.internal:3001/`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: `X-Powered-By: Express`
+  * Other Info: ``
+* URL: http://host.docker.internal:3001/robots.txt
+  * Node Name: `http://host.docker.internal:3001/robots.txt`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: `X-Powered-By: Express`
+  * Other Info: ``
+* URL: http://host.docker.internal:3001/sitemap.xml
+  * Node Name: `http://host.docker.internal:3001/sitemap.xml`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: `X-Powered-By: Express`
+  * Other Info: ``
+
+
+Instances: 4
+
+### Solution
+
+Ensure that your web server, application server, load balancer, etc. is configured to suppress "X-Powered-By" headers.
+
+### Reference
+
+
+* [ https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework/ ](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework/)
+* [ https://www.troyhunt.com/shhh-dont-let-your-response-headers/ ](https://www.troyhunt.com/shhh-dont-let-your-response-headers/)
+
+
+#### CWE Id: [ 497 ](https://cwe.mitre.org/data/definitions/497.html)
+
+
+#### WASC Id: 13
+
+#### Source ID: 3
+
+### [ Storable and Cacheable Content ](https://www.zaproxy.org/docs/alerts/10049/)
+
+
+
+##### Informational (Medium)
+
+### Description
+
+The response contents are storable by caching components such as proxy servers, and may be retrieved directly from the cache, rather than from the origin server by the caching servers, in response to similar requests from other users. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where "shared" caching servers such as "proxy" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.
+
+* URL: http://host.docker.internal:3001
+  * Node Name: `http://host.docker.internal:3001`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: ``
+  * Other Info: `In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.`
+* URL: http://host.docker.internal:3001/
+  * Node Name: `http://host.docker.internal:3001/`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: ``
+  * Other Info: `In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.`
+* URL: http://host.docker.internal:3001/robots.txt
+  * Node Name: `http://host.docker.internal:3001/robots.txt`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: ``
+  * Other Info: `In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.`
+* URL: http://host.docker.internal:3001/sitemap.xml
+  * Node Name: `http://host.docker.internal:3001/sitemap.xml`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: ``
+  * Other Info: `In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.`
+
+
+Instances: 4
+
+### Solution
+
+Validate that the response does not contain sensitive, personal or user-specific information. If it does, consider the use of the following HTTP response headers, to limit, or prevent the content being stored and retrieved from the cache by another user:
+Cache-Control: no-cache, no-store, must-revalidate, private
+Pragma: no-cache
+Expires: 0
+This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers to not store the response, and to not retrieve the response (without validation) from the cache, in response to a similar request.
+
+### Reference
+
+
+* [ https://datatracker.ietf.org/doc/html/rfc7234 ](https://datatracker.ietf.org/doc/html/rfc7234)
+* [ https://datatracker.ietf.org/doc/html/rfc7231 ](https://datatracker.ietf.org/doc/html/rfc7231)
+* [ https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html ](https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html)
+
+
+#### CWE Id: [ 524 ](https://cwe.mitre.org/data/definitions/524.html)
+
+
+#### WASC Id: 13
+
+#### Source ID: 3
+
+

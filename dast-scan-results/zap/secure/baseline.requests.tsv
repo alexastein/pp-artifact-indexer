@@ -1,0 +1,6 @@
+method	url	status	bearer_header_sent
+GET	http://host.docker.internal:3000/	401	no
+GET	http://host.docker.internal:3000/robots.txt	401	no
+GET	http://host.docker.internal:3000/sitemap.xml	401	no
+GET	http://host.docker.internal:3000	401	no
+GET	http://host.docker.internal:3000/	401	no

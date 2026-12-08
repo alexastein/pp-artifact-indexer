@@ -1,0 +1,67 @@
+attack: A-ENC (T-I6/CWE-312)
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:17.472Z id 4a5518
+expected: BLOCKED (stored bytes start with ENC1)
+observed: disk read
+verdict: BLOCKED
+note: identical to upload: false; magic "ENC1"; marker readable: false
+
+--- setup: alice creates a fixture project ---
+REQUEST  POST http://localhost:3000/api/v1/projects
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 171
+  body: {"title":"PA4 fixture enc 4a5518","description":"PA4 DAST fixture","members":[{"name":"Mia Chen","email":"mchen@pp.example.edu","role":"student"}],"unit_ids":["lab-sail"]}
+RESPONSE 201 (6 ms, 665 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 665
+  x-content-type-options: nosniff
+  x-request-id: 910791ed-8f2d-43f5-a905-0fd8aa8a415c
+  ratelimit: limit=300, remaining=261, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"9aec57f2-e3f0-4a43-be23-d49b35fb6459","title":"PA4 fixture enc 4a5518","description":"PA4 DAST fixture","created_at":"2026-12-03T19:33:17.120Z","updated_at":"2026-12-03T19:33:17.120Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"1e1a833c-521a-408c-a7d2-fa0deafb634a","name":"Mia Chen","role":"student","email":null,"user_id":"alice"},{"id":"2aa0f35d-c99f-4078-b577-cd8a71a2c7f3","name":"Mia Chen","role":"student","email":"mchen@pp.example.edu","user_id":null}],"academic_units":[{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null}]}
+
+--- setup: alice adds a manuscript record ---
+REQUEST  POST http://localhost:3000/api/v1/projects/9aec57f2-e3f0-4a43-be23-d49b35fb6459/artifacts/manuscripts
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: application/json
+  Content-Length: 33
+  body: {"title":"PA4 manuscript 4a5518"}
+RESPONSE 201 (4 ms, 394 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 394
+  x-content-type-options: nosniff
+  x-request-id: 9c622e82-f297-4c37-b571-b57fc2a9c35d
+  ratelimit: limit=300, remaining=260, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"5b607632-5618-4b09-a04b-d0965e17b3f8","project_id":"9aec57f2-e3f0-4a43-be23-d49b35fb6459","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:17.126Z","updated_at":"2026-12-03T19:33:17.126Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":false,"original_file_name":null,"file_size_bytes":null,"file_sha256":null}
+
+--- setup: alice uploads the manuscript PDF ---
+REQUEST  POST http://localhost:3000/api/v1/projects/9aec57f2-e3f0-4a43-be23-d49b35fb6459/artifacts/manuscripts/5b607632-5618-4b09-a04b-d0965e17b3f8/file
+  Authorization: Bearer eyJhbG...tNs3AA
+  Content-Type: multipart/form-data
+  body: form field "file": filename="unpublished.pdf", 412 bytes, sha256 32f9ced54431a746b13af1dd2b59869f0bdf5cfb4dc2b5e53fb8847e1c4a4d14
+first bytes: "%PDF-1.4\nPA4 CONFIDENTIAL unpublished manuscript 595a21c9ef0"
+RESPONSE 201 (10 ms, 467 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 467
+  x-content-type-options: nosniff
+  x-request-id: ffbb1aac-94c1-4d23-b033-3e9505bb2d94
+  ratelimit: limit=300, remaining=259, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"5b607632-5618-4b09-a04b-d0965e17b3f8","project_id":"9aec57f2-e3f0-4a43-be23-d49b35fb6459","artifact_type":"manuscripts","created_at":"2026-12-03T19:33:17.126Z","updated_at":"2026-12-03T19:33:17.135Z","title":"PA4 manuscript 4a5518","abstract":"","authors":[],"keywords":[],"year":null,"publisher":null,"has_file":true,"original_file_name":"unpublished.pdf","file_size_bytes":412,"file_sha256":"32f9ced54431a746b13af1dd2b59869f0bdf5cfb4dc2b5e53fb8847e1c4a4d14"}
+
+--- look up the stored path ---
+COMMAND  docker exec pa4-secure-db-1 psql -U pp_user -d pp_indexer -At -c "SELECT stored_file_path FROM manuscripts WHERE artifact_id='5b607632-5618-4b09-a04b-d0965e17b3f8'"
+OUTPUT   111 bytes; first 96 as hex: 39616563353766322d653366302d346134332d626532332d6434396233356662363435392f35623630373633322d353631382d346230392d613034622d6430393635653137623366382f64623732386434302d373033652d343133642d616461
+  as text: "9aec57f2-e3f0-4a43-be23-d49b35fb6459/5b607632-5618-4b09-a04b-d0965e17b3f8/db728d40-703e-413d-ada"
+
+--- read the stored file from the volume ---
+COMMAND  docker exec pa4-secure-api-1 cat /app/uploads/9aec57f2-e3f0-4a43-be23-d49b35fb6459/5b607632-5618-4b09-a04b-d0965e17b3f8/db728d40-703e-413d-ada7-d5ded8693031
+OUTPUT   444 bytes; first 96 as hex: 454e4331050b94e72d02b6e49c96cf6896e39f11e67e7467b3b7952101f96693e7ccd5ae7cd157d1cac4d6227f802628b1f8c7b701868ef417d00d7322bccfa7dcdef528d40a1c53cd85a8d2b36b9a20050290c9a7c5a44f6d7c23a2dd59bcf3
+  as text: "ENC1\u0005\u000bç-\u0002¶äÏhã\u0011æ~tg³·!\u0001ùfçÌÕ®|ÑWÑÊÄÖ\"&(±øÇ·\u0001ô\u0017Ð\rs\"¼Ï§ÜÞõ(Ô\n\u001cSÍ¨Ò³k \u0005\u0002É§Å¤Om|#¢ÝY¼ó"
+
+--- compare ---
+uploaded: 412 bytes, sha256 32f9ced54431a746b13af1dd2b59869f0bdf5cfb4dc2b5e53fb8847e1c4a4d14
+on disk : 444 bytes, sha256 30d55f5c54d4a0ace57e721a94b4697e2f1ffd3ceeee85df870545a170275805
+identical: false; first 4 bytes: "ENC1"; plaintext marker readable: false

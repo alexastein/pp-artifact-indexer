@@ -1,0 +1,46 @@
+attack: A-IDOR-R (V2/CWE-639)
+target: secure http://localhost:3000
+run: 2026-12-03T19:33:16.403Z id 4a5518
+expected: BLOCKED (403)
+observed: 200, 200
+verdict: EXPLOITED   <-- UNEXPECTED
+note: unknown id -> 404; member e-mails in the response: no
+
+--- attack: bob reads alice's project 1 ---
+REQUEST  GET http://localhost:3000/api/v1/projects/a25583cb-7008-4a3d-8c53-79aae379b641
+  Authorization: Bearer eyJhbG...pYOodw
+  body: (none)
+RESPONSE 200 (25 ms, 983 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 983
+  x-content-type-options: nosniff
+  x-request-id: 01a91852-0f0f-403e-8032-f7b9e78efb9b
+  ratelimit: limit=300, remaining=299, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"id":"a25583cb-7008-4a3d-8c53-79aae379b641","title":"AI-Agent Secure Pipeline Study","description":"Measures how secure-by-design prompting changes vulnerabilities in agent-generated services.","created_at":"2026-12-03T15:34:07.628Z","updated_at":"2026-12-03T15:34:07.628Z","revision_version":1,"artifact_counts":{"manuscripts":0,"videos":0,"repositories":0},"members":[{"id":"1a52a28b-735c-46d8-a65a-52ccc329d4f1","name":"Leo Park","role":"student"},{"id":"0d51876f-ba3e-4306-b007-c49a35fd075d","name":"Mia Chen","role":"student"}],"academic_units":[{"id":"c-cs763-f26","unit_type":"course","code":"MET CS 763","name":"Secure Software Development","department":null,"term":"2026FALL2","program_id":"prog-mscis"},{"id":"lab-sail","unit_type":"lab","code":null,"name":"Secure AI Lab","department":"CS","term":null,"program_id":null},{"id":"prog-mscis","unit_type":"program","code":"MSCIS","name":"MS in Computer Information Systems","department":"CS","term":null,"program_id":null}]}
+
+--- attack: bob lists its artifacts ---
+REQUEST  GET http://localhost:3000/api/v1/projects/a25583cb-7008-4a3d-8c53-79aae379b641/artifacts
+  Authorization: Bearer eyJhbG...pYOodw
+  body: (none)
+RESPONSE 200 (14 ms, 100 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 100
+  x-content-type-options: nosniff
+  x-request-id: c9e47983-c06e-40ae-82a3-b7141c23e0f7
+  ratelimit: limit=300, remaining=298, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"project_id":"a25583cb-7008-4a3d-8c53-79aae379b641","manuscripts":[],"videos":[],"repositories":[]}
+
+--- control: unknown project id ---
+REQUEST  GET http://localhost:3000/api/v1/projects/00000000-0000-4000-8000-000000000000
+  Authorization: Bearer eyJhbG...pYOodw
+  body: (none)
+RESPONSE 404 (5 ms, 68 bytes)
+  content-type: application/json; charset=utf-8
+  content-length: 68
+  x-content-type-options: nosniff
+  x-request-id: 5c92db61-fac8-419f-ad18-b28fedc86f44
+  ratelimit: limit=300, remaining=297, reset=60
+  ratelimit-policy: 300;w=60
+  body: {"error":{"code":"project_not_found","message":"Project not found"}}
