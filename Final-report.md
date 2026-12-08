@@ -32,7 +32,7 @@ The headline result is that the remediation holds where it matters: authenticati
 - A mock token issuer (RS256; `iss` = `http://localhost:9000`, `aud` = `cs763-api`) to mint the valid identities (alice, bob, carol) and the negative-token set.
 - Stack: Node.js 22 / TypeScript / Express 5 / PostgreSQL 16.
 - Versions: Node.js v22.17.1 (host); Docker 29.8.0 (build 88096ef); Docker Compose v5.5.1; Claude Code 2.1.334 (model `claude-sonnet-5-5`).
-- This report is converted to PDF with the `pandoc/latex` Docker image.
+- This report was converted from Markdown to PDF.
 
 **Why two tools.** ZAP gives breadth and standardized reports, but its baseline scan does not forge a JWT or judge whether one user may read another's record; the custom fuzzer supplies exactly that depth.
 
